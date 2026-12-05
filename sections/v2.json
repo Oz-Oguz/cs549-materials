@@ -1,0 +1,9 @@
+{
+ "topic": "v2",
+ "owns": [
+  "sections/v2.json",
+  "slides/v2/"
+ ],
+ "html": "<li><a href=\"slides/v2/08-deep-reinforcement-learning-part-a.pdf\">08-deep-reinforcement-learning-part-a</a></li>",
+ "markdown": "- `slides/v2/08-deep-reinforcement-learning-part-a.pdf`"
+}
