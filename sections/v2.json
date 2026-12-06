@@ -4,6 +4,6 @@
   "sections/v2.json",
   "slides/v2/"
  ],
- "html": "<li><a href=\"slides/v2/08-deep-reinforcement-learning-part-a.pdf\">08-deep-reinforcement-learning-part-a</a></li>",
- "markdown": "- `slides/v2/08-deep-reinforcement-learning-part-a.pdf`"
+ "html": "<li><a href=\"slides/v2/08-deep-reinforcement-learning-part-a.pdf\">08-deep-reinforcement-learning-part-a</a></li>\n<li><a href=\"slides/v2/08-deep-reinforcement-learning-part-a-support.pdf\">08-deep-reinforcement-learning-part-a-support</a></li>",
+ "markdown": "- `slides/v2/08-deep-reinforcement-learning-part-a.pdf`\n- `slides/v2/08-deep-reinforcement-learning-part-a-support.pdf`"
 }
