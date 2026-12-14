@@ -1,0 +1,25 @@
+{
+ "onnx": "ema_0020000.onnx",
+ "sha256": "a577bcabda30f0ef802051c6b0a711e77e8e3eac33c37b25b1b0cab796265101",
+ "bytes": 16678135,
+ "ckpt": "runs/a1_flow_w64_lr3e-4_s0_u20k/ema_0020000.pt",
+ "step": 20000,
+ "policy": "flow",
+ "width": 64,
+ "opset": 17,
+ "params": 4131202,
+ "onnx_initializer_values": 4131202,
+ "inputs": "sample f32 [B,16,2], timestep f32 [B], cond f32 [B,12]; output out f32 [B,16,2]",
+ "parity": {
+  "max_abs_eval": 2.384185791015625e-06,
+  "max_abs_chunk_k10": 8.434057235384707e-07,
+  "tol_eval": 1e-05,
+  "tol_chunk": 0.0001,
+  "pass": true,
+  "ort_threads": 1
+ },
+ "numpy_vs_torch_sampler_max_abs": 0.0,
+ "export_seconds": 0.44171857833862305,
+ "written": "2026-12-14T01:03:18Z",
+ "pass": true
+}

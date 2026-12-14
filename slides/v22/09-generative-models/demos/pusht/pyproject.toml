@@ -1,0 +1,14 @@
+[project]
+name = "cs549-pusht-lab"
+version = "0.1.0"
+description = "CS 549 Lecture 9: live PushT diffusion and flow-matching policies (local physics, ONNX inference)"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "numpy>=2.2,<3",
+    "pymunk>=6.11,<7",
+    "shapely>=2.0.3,<3",
+    "onnxruntime>=1.20",
+]
+
+[tool.uv]
+package = false

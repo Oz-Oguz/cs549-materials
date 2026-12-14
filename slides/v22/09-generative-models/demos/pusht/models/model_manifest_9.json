@@ -1,0 +1,315 @@
+{
+ "format": 1,
+ "stub": false,
+ "written": "2026-12-14T02:47:48Z",
+ "adopted_candidate": "C2",
+ "classroom_training_seed": 0,
+ "selection": "DESIGN 4.2 Amendment A2 (post hoc tie-break, confirmed on fresh seeds S2 = 200300-200599); results/ladder_hp/ladder/a2.json",
+ "acceptance_S300": {
+  "pass": true,
+  "per_policy": {
+   "diffusion": {
+    "score": 0.9327474363926191,
+    "success": 0.6699999999999999
+   },
+   "flow": {
+    "score": 0.9355528578154115,
+    "success": 0.6516666666666666
+   }
+  },
+  "rule": "score >= 0.90 and success >= 0.50 for both policies (mean over training seeds 0, 1)"
+ },
+ "git": "verify copies with sha256",
+ "observation": "cond = [o_{t-1}, o_t], o = [ax, ay, bx, by, cos th, sin th], positions min-max to [-1, 1] (train split)",
+ "action": "chunk 16 x 2 normalised to [-1, 1]; executed A[1:1+Ta], Ta in {2, 8}",
+ "normaliser": {
+  "obs_min": [
+   13.45642375946045,
+   32.93829345703125,
+   57.47176742553711,
+   108.27995300292969
+  ],
+  "obs_max": [
+   486.4609680175781,
+   510.9578857421875,
+   439.9153137207031,
+   485.6640930175781
+  ],
+  "act_min": [
+   12.0,
+   25.0
+  ],
+  "act_max": [
+   511.0,
+   511.0
+  ]
+ },
+ "schedule": {
+  "T": 100,
+  "name": "squaredcos_cap_v2",
+  "abar_first": 0.9993687184016583,
+  "abar_last": 2.4285722793500615e-07
+ },
+ "time_input": {
+  "diffusion": "code index k (0..99)",
+  "flow": "100 * tau"
+ },
+ "samplers": {
+  "diffusion": "DDIM eta 0, trailing grid, K in {5, 10, 20} (classroom), x0 clipped",
+  "flow": "Euler, K in {1, 2, 5, 10, 20}, final chunk clipped"
+ },
+ "mac_parity_host": {
+  "machine": "arm64",
+  "platform": "macOS-27.2.1-arm64-arm-64bit"
+ },
+ "policies": {
+  "diffusion": {
+   "file": "diffusion_9.onnx",
+   "sha256": "2a529dbe5bcd5d5a32c011f3726579fa4dc336b3677b88e194dfc9c4bbd20fae",
+   "bytes": 16678135,
+   "parameters": 4131202,
+   "width": 64,
+   "down_dims": [
+    64,
+    128,
+    256
+   ],
+   "dsed": 64,
+   "kernel": 5,
+   "groups": 8,
+   "opset": 17,
+   "run_id": "a1_diff_w64_lr3e-4_s0_u20k",
+   "updates": 20000,
+   "lr": 0.0003,
+   "seed": 0,
+   "training_commit": "53d36dd6c87f27ecd2348515f181d270c98d8d96",
+   "ema": "Chi EMAModel: decay = 0 if s = 0 else clamp(1 - (1+s)^-0.75, 0, 0.9999), s = max(0, step - 1)",
+   "target": "eps",
+   "time": "k = floor(100 u), input k",
+   "parity_ref": "diffusion_9.ref.npz",
+   "parity_hp": {
+    "max_abs_eval": 1.6689300537109375e-06,
+    "max_abs_chunk_k10": 6.481723299311959e-06,
+    "tol_eval": 1e-05,
+    "tol_chunk": 0.0001,
+    "pass": true,
+    "ort_threads": 1
+   },
+   "parity_hp_pass": true,
+   "parity_mac": {
+    "1": {
+     "max_abs_eval": 1.9073486328125e-06,
+     "max_abs_chunk_k10": 4.309625718845744e-06,
+     "tol_eval": 1e-05,
+     "tol_chunk": 0.0001,
+     "pass": true,
+     "ort_threads": 1
+    },
+    "2": {
+     "max_abs_eval": 1.9073486328125e-06,
+     "max_abs_chunk_k10": 4.309625718845744e-06,
+     "tol_eval": 1e-05,
+     "tol_chunk": 0.0001,
+     "pass": true,
+     "ort_threads": 2
+    },
+    "4": {
+     "max_abs_eval": 1.9073486328125e-06,
+     "max_abs_chunk_k10": 4.309625718845744e-06,
+     "tol_eval": 1e-05,
+     "tol_chunk": 0.0001,
+     "pass": true,
+     "ort_threads": 4
+    }
+   },
+   "parity_mac_pass": true,
+   "evaluation_S300_seed0": {
+    "score": 0.933092450958235,
+    "success": 0.71,
+    "coverage": 0.8932397153484235,
+    "n": 300
+   }
+  },
+  "flow": {
+   "file": "flow_9.onnx",
+   "sha256": "a577bcabda30f0ef802051c6b0a711e77e8e3eac33c37b25b1b0cab796265101",
+   "bytes": 16678135,
+   "parameters": 4131202,
+   "width": 64,
+   "down_dims": [
+    64,
+    128,
+    256
+   ],
+   "dsed": 64,
+   "kernel": 5,
+   "groups": 8,
+   "opset": 17,
+   "run_id": "a1_flow_w64_lr3e-4_s0_u20k",
+   "updates": 20000,
+   "lr": 0.0003,
+   "seed": 0,
+   "training_commit": "53d36dd6c87f27ecd2348515f181d270c98d8d96",
+   "ema": "Chi EMAModel: decay = 0 if s = 0 else clamp(1 - (1+s)^-0.75, 0, 0.9999), s = max(0, step - 1)",
+   "target": "A - eps",
+   "time": "tau = u, input 100 tau",
+   "parity_ref": "flow_9.ref.npz",
+   "parity_hp": {
+    "max_abs_eval": 2.384185791015625e-06,
+    "max_abs_chunk_k10": 8.434057235384707e-07,
+    "tol_eval": 1e-05,
+    "tol_chunk": 0.0001,
+    "pass": true,
+    "ort_threads": 1
+   },
+   "parity_hp_pass": true,
+   "parity_mac": {
+    "1": {
+     "max_abs_eval": 2.384185791015625e-06,
+     "max_abs_chunk_k10": 7.241964339876894e-07,
+     "tol_eval": 1e-05,
+     "tol_chunk": 0.0001,
+     "pass": true,
+     "ort_threads": 1
+    },
+    "2": {
+     "max_abs_eval": 2.384185791015625e-06,
+     "max_abs_chunk_k10": 7.241964339876894e-07,
+     "tol_eval": 1e-05,
+     "tol_chunk": 0.0001,
+     "pass": true,
+     "ort_threads": 2
+    },
+    "4": {
+     "max_abs_eval": 2.384185791015625e-06,
+     "max_abs_chunk_k10": 7.241964339876894e-07,
+     "tol_eval": 1e-05,
+     "tol_chunk": 0.0001,
+     "pass": true,
+     "ort_threads": 4
+    }
+   },
+   "parity_mac_pass": true,
+   "evaluation_S300_seed0": {
+    "score": 0.9412359511823611,
+    "success": 0.5966666666666667,
+    "coverage": 0.9000135427509371,
+    "n": 300
+   }
+  }
+ },
+ "all_seeds_final_onnx": {
+  "diffusion": {
+   "0": {
+    "run_id": "a1_diff_w64_lr3e-4_s0_u20k",
+    "sha256": "2a529dbe5bcd5d5a32c011f3726579fa4dc336b3677b88e194dfc9c4bbd20fae",
+    "bytes": 16678135,
+    "parity_hp_pass": true,
+    "hp_path": "runs/a1_diff_w64_lr3e-4_s0_u20k/onnx/ema_0020000.onnx"
+   },
+   "1": {
+    "run_id": "a1_diff_w64_lr3e-4_s1_u20k",
+    "sha256": "04908458c2e5da264614bd3906fede2d320dd9c4de32c335c4fd79459e73d4f3",
+    "bytes": 16678135,
+    "parity_hp_pass": true,
+    "hp_path": "runs/a1_diff_w64_lr3e-4_s1_u20k/onnx/ema_0020000.onnx"
+   },
+   "2": {
+    "run_id": "a2_diff_w64_lr3e-4_s2_u20k",
+    "sha256": "68e51f5fb4190d0fd102ed00fea40aa53beb235f4ca0601d6788f9b0eb7f14d6",
+    "bytes": 16678135,
+    "parity_hp_pass": true,
+    "hp_path": "runs/a2_diff_w64_lr3e-4_s2_u20k/onnx/ema_0020000.onnx"
+   }
+  },
+  "flow": {
+   "0": {
+    "run_id": "a1_flow_w64_lr3e-4_s0_u20k",
+    "sha256": "a577bcabda30f0ef802051c6b0a711e77e8e3eac33c37b25b1b0cab796265101",
+    "bytes": 16678135,
+    "parity_hp_pass": true,
+    "hp_path": "runs/a1_flow_w64_lr3e-4_s0_u20k/onnx/ema_0020000.onnx"
+   },
+   "1": {
+    "run_id": "a1_flow_w64_lr3e-4_s1_u20k",
+    "sha256": "e86ced31ea1404f14d22e4f4ee4e5cbc79e81fe7bf3e1714c8c30b16b0e5165c",
+    "bytes": 16678135,
+    "parity_hp_pass": true,
+    "hp_path": "runs/a1_flow_w64_lr3e-4_s1_u20k/onnx/ema_0020000.onnx"
+   },
+   "2": {
+    "run_id": "a2_flow_w64_lr3e-4_s2_u20k",
+    "sha256": "b52a4dd64e7117fe6943055da7c6903f891b55e25b1d9081281d2c38c4caa52a",
+    "bytes": 16678135,
+    "parity_hp_pass": true,
+    "hp_path": "runs/a2_flow_w64_lr3e-4_s2_u20k/onnx/ema_0020000.onnx"
+   }
+  }
+ },
+ "confirmation_S2": {
+  "confirmed": true,
+  "per_policy": {
+   "diffusion": {
+    "score": 0.919247031533893,
+    "success": 0.6733333333333333,
+    "n_seeds": 2
+   },
+   "flow": {
+    "score": 0.9155530319823495,
+    "success": 0.6583333333333333,
+    "n_seeds": 2
+   }
+  },
+  "set": "S2 (seeds 200300-200599, 300 starts)",
+  "rule": "score >= 0.90 and success >= 0.50 for both policies, each the mean over training seeds {0, 1}, K 10, Ta 8, final EMA snapshot",
+  "stats": {
+   "score": 0.9174000317581212,
+   "success": 0.6658333333333333,
+   "coverage": 0.8780856764418238,
+   "n_runs": 4,
+   "policy": {
+    "diffusion": {
+     "score": 0.919247031533893,
+     "success": 0.6733333333333333,
+     "coverage": 0.8796726326326263,
+     "n_seeds": 2,
+     "per_seed": {
+      "0": {
+       "score": 0.9184433465742369,
+       "success": 0.7,
+       "coverage": 0.8794151076069829,
+       "n": 300
+      },
+      "1": {
+       "score": 0.920050716493549,
+       "success": 0.6466666666666666,
+       "coverage": 0.8799301576582698,
+       "n": 300
+      }
+     }
+    },
+    "flow": {
+     "score": 0.9155530319823495,
+     "success": 0.6583333333333333,
+     "coverage": 0.8764987202510213,
+     "n_seeds": 2,
+     "per_seed": {
+      "0": {
+       "score": 0.9104992142660243,
+       "success": 0.59,
+       "coverage": 0.8709480809144332,
+       "n": 300
+      },
+      "1": {
+       "score": 0.9206068496986746,
+       "success": 0.7266666666666667,
+       "coverage": 0.8820493595876094,
+       "n": 300
+      }
+     }
+    }
+   }
+  },
+  "decided": "2026-12-14T02:36:27Z"
+ }
+}

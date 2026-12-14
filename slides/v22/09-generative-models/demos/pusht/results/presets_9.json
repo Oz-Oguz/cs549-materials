@@ -1,0 +1,191 @@
+{
+ "format": 1,
+ "written": "2026-12-14T04:13:03Z",
+ "git": "3021fffb016a",
+ "rule": "DESIGN 10.5 as fixed in DESIGN 18 (classroom entry, item 3): P3 instead of P1 on #disturb; fallback when a rule finds no seed",
+ "source": "Mac C evaluation (results/classroom_tables_9.json source)",
+ "presets": [
+  {
+   "id": "G1",
+   "stage": "generate",
+   "label": "Start 1",
+   "start": {
+    "seed": 100000
+   },
+   "noiseSeed": 100000,
+   "disturbance": null,
+   "rule": "lowest seed where diffusion K10 Ta8 succeeds within 200 steps",
+   "fallback": null
+  },
+  {
+   "id": "G2",
+   "stage": "generate",
+   "label": "Start 2",
+   "start": {
+    "seed": 100001
+   },
+   "noiseSeed": 100001,
+   "disturbance": null,
+   "rule": "lowest seed where diffusion K10 Ta8 succeeds within 200 steps",
+   "fallback": null
+  },
+  {
+   "id": "G3",
+   "stage": "generate",
+   "label": "Start 3",
+   "start": {
+    "seed": 100004
+   },
+   "noiseSeed": 100004,
+   "disturbance": null,
+   "rule": "lowest seed where diffusion K10 Ta8 fails",
+   "fallback": null
+  },
+  {
+   "id": "D1",
+   "stage": "disturb",
+   "label": "Start 1",
+   "start": {
+    "seed": 100001
+   },
+   "noiseSeed": 100001,
+   "disturbance": {
+    "preset": "P3",
+    "at": 26
+   },
+   "rule": "lowest seed where P3 is applied in both arms and Ta 2 succeeds after it",
+   "fallback": null
+  },
+  {
+   "id": "D2",
+   "stage": "disturb",
+   "label": "Start 2",
+   "start": {
+    "seed": 100005
+   },
+   "noiseSeed": 100005,
+   "disturbance": {
+    "preset": "P3",
+    "at": 26
+   },
+   "rule": "lowest seed where Ta 8 succeeds and Ta 2 fails (under P3)",
+   "fallback": null
+  },
+  {
+   "id": "D3",
+   "stage": "disturb",
+   "label": "Start 3",
+   "start": {
+    "seed": 100000
+   },
+   "noiseSeed": 100000,
+   "disturbance": {
+    "preset": "P3",
+    "at": 26
+   },
+   "rule": "lowest seed where both Ta 2 and Ta 8 fail (under P3)",
+   "fallback": null
+  },
+  {
+   "id": "C1",
+   "stage": "compare",
+   "label": "Start 1",
+   "start": {
+    "seed": 100000
+   },
+   "noiseSeed": 100000,
+   "disturbance": null,
+   "rule": "lowest seed where both policies succeed at K = 10",
+   "fallback": null
+  },
+  {
+   "id": "C2",
+   "stage": "compare",
+   "label": "Start 2",
+   "start": {
+    "seed": 100004
+   },
+   "noiseSeed": 100004,
+   "disturbance": null,
+   "rule": "lowest seed where exactly one policy succeeds at K = 10",
+   "fallback": null
+  },
+  {
+   "id": "C3",
+   "stage": "compare",
+   "label": "Start 3",
+   "start": {
+    "seed": 100005
+   },
+   "noiseSeed": 100005,
+   "disturbance": null,
+   "rule": "lowest seed where both policies fail at K = 10",
+   "fallback": null
+  }
+ ],
+ "trace": [
+  {
+   "stage": "generate",
+   "slot": 1,
+   "seed": 100000,
+   "rule": "lowest seed where diffusion K10 Ta8 succeeds within 200 steps",
+   "fallback": null
+  },
+  {
+   "stage": "generate",
+   "slot": 2,
+   "seed": 100001,
+   "rule": "lowest seed where diffusion K10 Ta8 succeeds within 200 steps",
+   "fallback": null
+  },
+  {
+   "stage": "generate",
+   "slot": 3,
+   "seed": 100004,
+   "rule": "lowest seed where diffusion K10 Ta8 fails",
+   "fallback": null
+  },
+  {
+   "stage": "disturb",
+   "slot": 1,
+   "seed": 100001,
+   "rule": "lowest seed where P3 is applied in both arms and Ta 2 succeeds after it",
+   "fallback": null
+  },
+  {
+   "stage": "disturb",
+   "slot": 2,
+   "seed": 100005,
+   "rule": "lowest seed where Ta 8 succeeds and Ta 2 fails (under P3)",
+   "fallback": null
+  },
+  {
+   "stage": "disturb",
+   "slot": 3,
+   "seed": 100000,
+   "rule": "lowest seed where both Ta 2 and Ta 8 fail (under P3)",
+   "fallback": null
+  },
+  {
+   "stage": "compare",
+   "slot": 1,
+   "seed": 100000,
+   "rule": "lowest seed where both policies succeed at K = 10",
+   "fallback": null
+  },
+  {
+   "stage": "compare",
+   "slot": 2,
+   "seed": 100004,
+   "rule": "lowest seed where exactly one policy succeeds at K = 10",
+   "fallback": null
+  },
+  {
+   "stage": "compare",
+   "slot": 3,
+   "seed": 100005,
+   "rule": "lowest seed where both policies fail at K = 10",
+   "fallback": null
+  }
+ ]
+}

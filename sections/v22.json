@@ -1,0 +1,9 @@
+{
+ "topic": "v22",
+ "owns": [
+  "sections/v22.json",
+  "slides/v22/"
+ ],
+ "html": "<li><a href=\"slides/v22/09-generative-models/\">09-generative-models</a> (in the browser, with its interactive demonstrations: <a href=\"slides/v22/09-generative-models/demos/diffusion_lab_9.html\">diffusion lab</a>, <a href=\"slides/v22/09-generative-models/demos/pusht/pusht_lab_9.html\">PushT policy lab</a>) · adapted from Oier Mees, Robot Learning (ETH Zürich)</li>",
+ "markdown": "- `slides/v22/09-generative-models/` ([in the browser](https://oz-oguz.github.io/cs549-materials/slides/v22/09-generative-models/), with its interactive demonstrations in `slides/v22/09-generative-models/demos/`; `slides/v22/09-generative-models/demos/pusht/README.md` says how to run the PushT lab live) · adapted from Oier Mees, Robot Learning (ETH Zürich)"
+}

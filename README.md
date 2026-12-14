@@ -15,6 +15,7 @@ Everything else about the course (assignments, announcements, grades) is on Mood
 - `slides/07-statics-and-grasp-selection.pdf` ([in the browser](https://oz-oguz.github.io/cs549-materials/slides/statics-and-grasp-selection/), [its demonstrations](https://oz-oguz.github.io/cs549-demos/statics-and-grasp-selection/): browser demonstrations and recorded Drake simulations; nothing to install)
 - `slides/v2/08-deep-reinforcement-learning-part-a.pdf`
 - `slides/v2/08-deep-reinforcement-learning-part-a-support.pdf` · adapted from Sergey Levine, CS 285 (UC Berkeley)
+- `slides/v22/09-generative-models/` ([in the browser](https://oz-oguz.github.io/cs549-materials/slides/v22/09-generative-models/), with its interactive demonstrations in `slides/v22/09-generative-models/demos/`; `slides/v22/09-generative-models/demos/pusht/README.md` says how to run the PushT lab live) · adapted from Oier Mees, Robot Learning (ETH Zürich)
   <!-- sections:end -->
 
 The slides' "run it live" buttons open the demonstrations. A button for a browser module opens that module on

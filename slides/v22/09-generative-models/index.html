@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CS 549 · Generative Models</title>
+  <link rel="stylesheet" href="katex/katex.min.css" />
+  <link rel="stylesheet" href="deck_style.css" />
+</head>
+<body>
+  <div class="app">
+    <header>
+      <span class="brand">CS 549 · Generative Models</span>
+      <button id="btn-prev">← Back</button>
+      <button id="btn-next">Next →</button>
+      <select id="slide-select" aria-label="Jump to slide"></select>
+      <span class="counter" id="counter"></span>
+      <span class="spacer"></span>
+      <button id="btn-grid">Grid (G)</button>
+      <button id="btn-notes" hidden style="display:none"></button>
+    </header>
+    <main>
+      <div id="stage" class="stage"></div>
+      <div id="grid-overlay" class="grid-overlay">
+        <div id="grid-list" class="grid-list"></div>
+      </div>
+    </main>
+    <footer id="notes-bar" class="notes-bar hidden" hidden style="display:none">
+      <span class="pill" id="n-sid"></span>
+      <span id="n-text" style="flex:1"></span>
+      <a id="n-yt" href="#"></a>
+    </footer>
+  </div>
+  <script src="katex/katex.min.js"></script>
+  <script src="katex/contrib/auto-render.min.js"></script>
+  <script src="slides_compiled.js"></script>
+  <script src="clips_compiled.js"></script>
+  <script src="deck_app.js"></script>
+</body>
+</html>
