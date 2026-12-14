@@ -2,7 +2,7 @@
 
 `pusht_lab_9.html` opens in any current browser and replays 28 recorded runs; nothing to install.
 On the course site it is at
-https://oz-oguz.github.io/cs549-materials/slides/v22/09-generative-models/demos/pusht/pusht_lab_9.html
+https://oz-oguz.github.io/cs549-materials/slides/v22/09-generative-models/demos/pusht/pusht_lab_9.html?pusht.mode=replay
 
 ## Live mode (optional)
 

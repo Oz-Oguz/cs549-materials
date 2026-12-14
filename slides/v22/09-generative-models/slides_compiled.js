@@ -585,7 +585,7 @@ window.SLIDES_DATA = [
  {
   "sid": "S29",
   "demo_link": {
-   "href": "demos/pusht/pusht_lab_9.html#generate",
+   "href": "demos/pusht/pusht_lab_9.html?pusht.mode=replay#generate",
    "label": "Open demo: Diffusion Policy"
   },
   "title": "Case Study: Diffusion Policy",
@@ -717,7 +717,7 @@ window.SLIDES_DATA = [
  {
   "sid": "S36",
   "demo_link": {
-   "href": "demos/pusht/pusht_lab_9.html#compare",
+   "href": "demos/pusht/pusht_lab_9.html?pusht.mode=replay#compare",
    "label": "Open demo: Diffusion vs flow on PushT"
   },
   "title": "Case Study: $\\pi_0$",
