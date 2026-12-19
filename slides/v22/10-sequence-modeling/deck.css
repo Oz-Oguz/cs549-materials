@@ -1,0 +1,211 @@
+:root {
+  --ink: #15253f;
+  --muted: #465c76;
+  --line: #dbe3ec;
+  --blue: #164d91;
+  --red: #991b1b;
+  font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  color: var(--ink);
+  background: #edf1f6;
+}
+* { box-sizing: border-box }
+body { height: 100dvh; margin: 0; display: flex; flex-direction: column }
+nav, aside {
+  display: flex; align-items: center; gap: .55rem;
+  padding: .5rem 1rem; background: white; font-size: 14px;
+}
+nav { border-bottom: 1px solid var(--line); flex-wrap: wrap }
+nav b { margin-right: .4rem }
+#status { margin-right: auto }
+#counter { font-variant-numeric: tabular-nums; color: var(--muted) }
+button, select {
+  background: white; color: var(--ink); border: 1px solid #c7d2e1;
+  border-radius: 5px; padding: .3rem .7rem; font: inherit; cursor: pointer;
+}
+button:disabled { opacity: .48; cursor: default }
+button:enabled:hover, button[aria-pressed=true] { background: #e8f1ff; color: var(--blue) }
+select { max-width: min(28vw, 25rem); text-overflow: ellipsis }
+aside { border-top: 1px solid var(--line); font-size: 17px; max-height: 27vh; overflow: auto }
+aside p { flex: 1; max-width: 110ch; margin: auto }
+aside a { white-space: nowrap }
+dialog { width: min(1100px, 94vw); border: 0; color: var(--ink); border-radius: .6rem }
+dialog::backdrop { background: #0f172a90 }
+dialog form { text-align: right; margin-bottom: .6rem }
+dialog div { display: grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); gap: .6rem }
+dialog div button { text-align: left; min-height: 4rem }
+:fullscreen nav, :fullscreen aside, [hidden], .notes, figcaption { display: none }
+main { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size }
+section {
+  display: none;
+  width: min(98cqw, 171cqh);
+  aspect-ratio: 16 / 9;
+  background: white;
+  box-shadow: 0 .2rem 1.25rem #11243a15;
+  container-type: inline-size;
+}
+section.active { display: flex; flex-direction: column }
+:fullscreen main { background: #101621 }
+:fullscreen section { width: min(100cqw, 177.777777cqh) }
+section > * { margin: 0 4.2cqw }
+.unit {
+  padding-top: 2.6cqw; padding-bottom: .75cqw;
+  font-size: 1.13cqw; text-transform: uppercase; letter-spacing: .105em;
+  font-weight: 700; color: var(--red); white-space: pre;
+}
+h2 {
+  font-size: 3.05cqw; line-height: 1.13; letter-spacing: -.025em;
+  padding-bottom: 1.1cqw; border-bottom: .12cqw solid var(--line);
+}
+.body, section > p {
+  font-size: 2.05cqw; line-height: 1.36;
+}
+.body, section.side .body > div {
+  display: flex; flex-direction: column; justify-content: center;
+  gap: 1.55cqw; min-height: 0;
+}
+.body { flex: 1; padding: 1.45cqw 0 }
+.body p, .credit p, ul, ol, pre, figure, blockquote { margin: 0 }
+ul, ol { padding-left: 2.6cqw }
+li + li { margin-top: .9cqw }
+li::marker { color: var(--red); font-weight: 650 }
+strong { color: #163f77 }
+a { color: var(--blue); text-underline-offset: .16em; text-decoration-thickness: .06em }
+.body > p:has(.display), section > p:has(.display) {
+  background: #f2f6fb; padding: .8cqw 1cqw; border-radius: .35cqw;
+}
+.katex { font-size: 1.07em }
+.katex-display { margin: 0 }
+blockquote, .example {
+  background: #f2f6fb; color: var(--ink);
+  border-left: .3cqw solid var(--blue); padding: 1.15cqw 1.55cqw;
+}
+.example { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.95cqw }
+pre {
+  font: 1.72cqw/1.48 ui-monospace, Menlo, Consolas, monospace;
+  padding: 1.25cqw 2cqw; border-left: .3cqw solid var(--blue); background: #f2f6fb;
+}
+code { font-family: inherit }
+table { width: 100%; border-collapse: collapse; font-size: 1.88cqw; line-height: 1.31 }
+th, td { padding: .97cqw 1.1cqw; border-bottom: .1cqw solid var(--line) }
+th { background: #e9f0f8; color: #163f77; font-weight: 650 }
+tbody tr:nth-child(even) { background: #f8fafd }
+/* Use the classroom widths below in place of Pandoc's equal columns. */
+col { width: auto !important }
+td:first-child { font-weight: 600 }
+#S25 th:first-child, #S31 th:first-child { width: 19% }
+#S31 th:last-child { width: 36% }
+#S30 .math { white-space: nowrap }
+#S12 .algorithm {
+  background: #f2f6fb; border-left: .3cqw solid var(--blue);
+  font-size: 1.81cqw; line-height: 1.42; padding: 1.1cqw 2cqw;
+}
+#S12 .algorithm ul { list-style: none; padding-left: 0 }
+#S12 .algorithm ul ul { padding-left: 3.2cqw }
+#S12 .algorithm li { margin: 0 }
+#S12 .comment { float: right; width: 37cqw; font-size: 1.65cqw; color: var(--muted) }
+#S14 th:first-child { width: 31% }
+#S15 th:first-child { width: 21% }
+#S15 th:nth-child(2) { width: 19% }
+#S35 th:first-child { width: 40% }
+figure { position: relative; flex: 1; min-height: 0 }
+/* Scale the chart annotations and the LLaVA diagram with their figures. */
+figure :is(img,video), figure > svg {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+}
+video { visibility: hidden }
+video.visible { visibility: visible }
+section.side .body {
+  display: grid; grid-template-columns: 1fr 1.1fr; grid-template-rows: minmax(0, 1fr); gap: 2.5cqw;
+}
+section.side .body > div { font-size: 1.98cqw }
+section.side .body > figure { align-self: stretch }
+footer {
+  display: flex; gap: 1.5cqw; align-items: baseline; justify-content: space-between;
+  font-size: 1.18cqw; line-height: 1.3; padding: 1.15cqw 0 1.65cqw; color: var(--muted);
+}
+footer span { font-variant-numeric: tabular-nums; white-space: nowrap }
+footer a { color: inherit }
+footer .demo-link {
+  margin-left: auto; padding: .16cqw .72cqw;
+  border-radius: .36cqw; color: #006358; background: #e6f6f1;
+  font-size: 1.28cqw; font-weight: 650; text-decoration: none; white-space: nowrap;
+}
+footer .demo-link:is(:hover,:focus-visible) { text-decoration: underline }
+.resources {display: grid; grid-template-columns: auto auto; column-gap: .6em; font-size: .95rem}
+.resources a {color: #006358}
+.ribbon p { display: flex; align-items: center; justify-content: center; gap: .7cqw; padding: 1.1cqw 0 }
+.ribbon p > span { font-size: 1.95cqw; font-weight: 600; padding: .86cqw 1.12cqw; border-radius: .5cqw }
+.ribbon .word { color: #10604c; background: #dff4ec }
+.ribbon .vision { color: #15488b; background: #e2efff }
+.ribbon .action { color: #5a398d; background: #efe7fc }
+.ribbon .neutral { background: #edf1f5 }
+.ribbon .arrow { color: #657a94; padding: 0 .44cqw; font-size: 2.3cqw }
+section:is(.cover,.divider) .unit { padding-top: 10.5cqw; padding-bottom: 2.35cqw; font-size: 1.4cqw }
+section:is(.cover,.divider) h2 { border: none; font-size: 4.95cqw; line-height: 1.09; max-width: 85cqw; text-wrap: balance }
+section:is(.cover,.divider) .body { justify-content: flex-start; gap: 3cqw; font-size: 2.28cqw; color: var(--muted) }
+section:is(.cover,.divider) .ribbon p { justify-content: start }
+section.references .body { font-size: 1.97cqw; gap: 2.2cqw }
+#S07 .body, #S13 .body { gap: 1.1cqw; font-size: 1.91cqw }
+:is(#S07,#S13) :is(th,td) { padding-block: .6cqw }
+#S33 .body { font-size: 1.93cqw; gap: 1cqw }
+#S21 .body {
+  display: grid; grid-template-columns: 1.16fr 1fr;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: .85cqw 2cqw; font-size: 1.89cqw; padding-block: 1cqw;
+}
+#S21 .clip-batch { display: flex; flex-direction: column; gap: .6cqw; min-height: 0 }
+#S21 .body > p { grid-column: 1 / -1 }
+#S21 .body > p:has(.display) { padding-block: .65cqw }
+/* Keep both S08 captions over their diagrams and leave room for the last row. */
+#S08 .body { gap: .58cqw; padding-block: .85cqw; font-size: 1.92cqw }
+#S08 ul { display: flex; justify-content: space-between; padding: 0; list-style: none }
+#S08 li { width: 42.2%; margin: 0; text-align: center }
+#S08 blockquote { padding-block: .65cqw }
+#S10 .body { grid-template-columns: 1.2fr 1fr }
+/* S09: the three bullets, the redrawn encoder–decoder diagram and the lecture's mask picture. */
+#S09 .body { grid-template-columns: 26cqw 1fr; gap: 2cqw }
+#S09 .body > div { font-size: 1.84cqw }
+#S09 figure { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.4cqw }
+#S09 figure > svg { position: static; min-height: 0 }
+#S09 .mask { align-self: end; display: flex; flex-direction: column; gap: .5cqw; padding-bottom: 3cqw }
+#S09 .mask b { font-size: 1.25cqw; line-height: 1.2; font-weight: 650; color: #5a398d; text-align: center }
+#S09 .mask img { position: static; width: 100%; height: auto }
+#S09 svg rect { fill: white; stroke: #b8c4d2; stroke-width: 2 }
+#S09 svg text { fill: #15253f }
+#S09 svg .sub { font-size: 21px; font-weight: 450 }
+#S09 svg .stack.enc { fill: #f3f6fd; stroke: #bcc9e6 }
+#S09 svg .stack.dec { fill: #f1f9f5; stroke: #b5d6c6 }
+#S09 svg .title text, #S09 svg .note { fill: #465c76 }
+#S09 svg .norm { font-weight: 500 }
+#S09 svg rect.norm { fill: #f4f6f9 }
+#S09 svg rect.self { fill: #e2efff; stroke: #7fa9d9 }
+#S09 svg text.self { fill: #164d91 }
+#S09 svg rect.masked { fill: #efe7fc; stroke: #ad95d3 }
+#S09 svg text.masked { fill: #5a398d }
+#S09 svg rect.cross { fill: #fdeedd; stroke: #e0a567 }
+#S09 svg text.cross, #S09 svg text.kv { fill: #8a4a0f }
+#S09 svg rect.embed { fill: #fbf4df; stroke: #d9c27a }
+#S09 svg .out { fill: #10604c; font-weight: 600 }
+#S09 svg .flow path { fill: none; stroke: #465c76; stroke-width: 2.6 }
+#S09 svg .skip path { fill: none; stroke: #8296ad; stroke-width: 2; stroke-dasharray: 6 5 }
+#S09 svg path.kv { fill: none; stroke: #c2701c; stroke-width: 3.2 }
+#S09 svg .plus circle { fill: white; stroke: #465c76; stroke-width: 2.4 }
+#S09 svg .plus path { fill: none; stroke: #465c76; stroke-width: 2.4 }
+#S16 .body, #S20 .body, #S28 .body { grid-template-columns: .9fr 1.2fr }
+#S30 .body { grid-template-columns: .73fr 1.27fr }
+#S29 > p { font-size: 1.87cqw }
+@media (max-width: 780px) {
+  nav { font-size: 12px; gap: .25rem; padding: .3rem }
+  nav b { display: none }
+  aside { font-size: 13px }
+}
+@page { size: 1280px 720px; margin: 0 }
+@media print {
+  :root, body, main { display: block; height: auto; background: white; container-type: normal }
+  nav, aside, dialog, video, dialog::backdrop, .demo-link { display: none !important }
+  section, section.active, :fullscreen section {
+    display: flex; flex-direction: column; width: 1280px; height: 720px; box-shadow: none;
+    break-inside: avoid; break-after: page; print-color-adjust: exact;
+  }
+  section:last-child { break-after: auto }
+}

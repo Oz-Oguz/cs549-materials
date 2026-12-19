@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CS 549 · Lecture 10 · Sequence Modeling &amp; Transformers for Robot Learning</title>
+<link rel="stylesheet" href="katex/katex.min.css">
+<link rel="stylesheet" href="deck.css">
+<link rel="stylesheet" href="figures/figures_10.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="deck.js"></script>
+<script defer src="figures/figures_10.js"></script>
+</head>
+<body>
+<nav aria-label="Presentation">
+  <b>CS 549 · Lecture 10</b>
+  <button id="prev" aria-label="Previous slide">← Back</button>
+  <button id="next">Next →</button>
+  <select id="jump" aria-label="Jump to slide"></select>
+  <span id="counter" aria-live="polite"></span>
+  <button id="play" hidden>Play clip</button>
+  <span id="status" role="status"></span>
+  <button id="grid">Grid (G)</button>
+  <button id="present">Present (F)</button>
+</nav>
+<main data-lecture="10">
+<section id="S01" class="level2 cover" data-t="0" data-unit="Robot learning">
+<h2 class="cover" data-t="0" data-unit="Robot learning">Sequence Modeling &amp; Transformers for Robot Learning</h2>
+<p>How can a robot use what it has seen to decide what to do next?</p>
+<div class="ribbon">
+<p><span class="word">Pick</span> <span class="word">up</span> <span class="word">the</span> <span class="word">spoon</span> <span class="arrow">+</span> <span class="vision">image patches</span> <span class="arrow">→</span> <span class="action">action sequence</span></p>
+</div>
+<div class="credit">
+<p>Adapted from <a href="https://www.youtube.com/watch?v=imSTfMJjp7M">Oier Mees, ETH Zürich Robot Learning 2026, Lecture 7</a></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S02" class="level2" data-t="16" data-unit="Sequence modeling" data-demo="catch#snapshot" data-label="Pick a target">
+<h2 data-t="16" data-unit="Sequence modeling" data-demo="catch#snapshot" data-label="Pick a target">What can one observation tell us?</h2>
+<p>A <strong>reactive policy</strong> chooses an action from the current observation alone.</p>
+<figure>
+<img src="assets/reactive.png" alt="A camera frame feeds a steering policy. The chosen action affects the next observation." />
+<figcaption aria-hidden="true">A camera frame feeds a steering policy. The chosen action affects the next observation.</figcaption>
+</figure>
+<ul>
+<li>Two cars can be in the same place, moving at different speeds.</li>
+<li>Independent decisions can also produce jerky motion. How could we coordinate the next few actions?</li>
+</ul>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S03" class="level2 side" data-t="137" data-unit="Sequence modeling" data-demo="catch#history" data-label="Reveal the history">
+<h2 class="side" data-t="137" data-unit="Sequence modeling" data-demo="catch#history" data-label="Reveal the history">Robotics as a sequence modeling problem</h2>
+<p>In a <strong>partially observable</strong> environment, the same image can correspond to different physical states.</p>
+<p>Let <span class="math inline">H_t=(o_0,a_0,\ldots,o_t)</span> be the history available when we choose <span class="math inline">a_t</span>.</p>
+<figure>
+<img src="assets/history.png" alt="An observed scene and an example robot action." />
+<figcaption aria-hidden="true">An observed scene and an example robot action.</figcaption>
+</figure>
+<p><span class="math display">p_\pi(H_T)=p(o_0)\prod_{t=0}^{T-1}\pi(a_t\mid H_t)\,p(o_{t+1}\mid H_t,a_t)</span></p>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S04" class="level2" data-t="206" data-unit="Sequence modeling">
+<h2 data-t="206" data-unit="Sequence modeling">Autoregressive models</h2>
+<p>The <strong>probability chain rule</strong> expresses a joint distribution as one prediction per position.</p>
+<p><span class="math display">p_\theta(x_{1:T})=\prod_{i=1}^T p_\theta(x_i\mid x_{&lt;i})</span></p>
+<div class="ribbon">
+<p><span class="word">Pick</span> <span class="arrow">→</span> <span class="word">up</span> <span class="arrow">→</span> <span class="word">the</span> <span class="arrow">→</span> <span class="action">spoon</span></p>
+</div>
+<blockquote>
+<p>Which parts of the prefix should influence the prediction of “spoon”?</p>
+</blockquote>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S05" class="level2" data-t="291" data-unit="Sequence modeling">
+<h2 data-t="291" data-unit="Sequence modeling">Recurrent networks carry a state forward</h2>
+<p>A recurrent neural network (RNN) updates a <strong>hidden state</strong> as each input arrives. The same function runs at every step.</p>
+<p><span class="math display">h_t=f_\theta(h_{t-1},x_t)</span></p>
+<div class="ribbon" data-figure="rnn-path">
+<p><span class="neutral"><span class="math inline">h_0</span></span> <span class="arrow">→</span> <span class="word">Pick · <span class="math inline">h_1</span></span> <span class="arrow">→</span> <span class="word">up · <span class="math inline">h_2</span></span> <span class="arrow">→</span> <span class="word">the · <span class="math inline">h_3</span></span> <span class="arrow">→</span> <span class="action">spoon · <span class="math inline">h_4</span></span></p>
+</div>
+<ul>
+<li>Each update waits for the previous one. A fixed-size vector must retain useful information about the past.</li>
+<li>Over many updates, gradients can shrink or grow rapidly.</li>
+</ul>
+<div class="credit">
+<p>Hochreiter &amp; Schmidhuber (1997) · Sutskever et al. (2014)</p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S06" class="level2" data-t="369" data-unit="Transformers">
+<h2 data-t="369" data-unit="Transformers">Self-attention shortens the path between tokens</h2>
+<p>How many steps connect <strong>Pick</strong> to <strong>spoon</strong>?</p>
+<div class="compare" data-figure="path-compare">
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Mechanism</th>
+<th style="text-align: left;">Path from the first token to the last</th>
+<th style="text-align: center;">Longest path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Recurrence</td>
+<td style="text-align: left;">Pick → up → the → spoon</td>
+<td style="text-align: center;"><span class="math inline">O(T)</span></td>
+</tr>
+<tr>
+<td style="text-align: left;">Full self-attention</td>
+<td style="text-align: left;">Pick → spoon</td>
+<td style="text-align: center;"><span class="math inline">O(1)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A single attention layer can connect any allowed pair directly. Dense attention still computes <strong><span class="math inline">T^2</span> scores</strong> for <span class="math inline">T</span> positions before masking.</p>
+<div class="credit">
+<p><a href="https://arxiv.org/pdf/1706.03762#page=6">Vaswani et al. (2017), Table 1</a></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S07" class="level2" data-t="446" data-unit="Transformers" data-demo="attention#lookup" data-label="Explore attention">
+<h2 data-t="446" data-unit="Transformers" data-demo="attention#lookup" data-label="Explore attention">Scaled dot-product attention</h2>
+<p>Project the embeddings into <strong>queries</strong> <span class="math inline">Q</span>, <strong>keys</strong> <span class="math inline">K</span> and <strong>values</strong> <span class="math inline">V</span>. Each query compares itself with every allowed key of width <span class="math inline">d_k</span>.</p>
+<p><span class="math display">\operatorname{Attention}(Q,K,V)=\operatorname{softmax}_{\rm row}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V</span></p>
+<div class="compare">
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">One query, two keys</th>
+<th style="text-align: center;">Key 1</th>
+<th style="text-align: center;">Key 2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Scaled scores</td>
+<td style="text-align: center;"><span class="math inline">\log 3</span></td>
+<td style="text-align: center;"><span class="math inline">0</span></td>
+</tr>
+<tr>
+<td style="text-align: left;">Softmax weights</td>
+<td style="text-align: center;"><span class="math inline">3/4</span></td>
+<td style="text-align: center;"><span class="math inline">1/4</span></td>
+</tr>
+<tr>
+<td style="text-align: left;">Scalar values</td>
+<td style="text-align: center;"><span class="math inline">2</span></td>
+<td style="text-align: center;"><span class="math inline">6</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<blockquote>
+<p>The output is <span class="math inline">\tfrac34 \cdot 2+\tfrac14 \cdot 6=3</span>. What changes if the second key is hidden?</p>
+</blockquote>
+<div class="credit">
+<p><a href="https://arxiv.org/pdf/1706.03762#page=4">Vaswani et al. (2017), §3.2</a></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S08" class="level2" data-t="535" data-unit="Transformers">
+<h2 data-t="535" data-unit="Transformers">How does attention know the order?</h2>
+<ul>
+<li><strong>Absolute</strong> · Add <span class="math inline">\mathrm{PE}(i)</span> to embedding <span class="math inline">e_i</span>.</li>
+<li><strong>Relative</strong> · Add <span class="math inline">b(j-i)</span> to score <span class="math inline">s_{ij}</span>.</li>
+</ul>
+<figure>
+<img src="assets/positions.png" alt="Absolute positions 0–5 and offsets from “spoon” to earlier keys. After training on sequences of up to six tokens, positions 6 and 7 and offsets −6 and −7 are unseen." />
+<figcaption aria-hidden="true">Absolute positions 0–5 and offsets from “spoon” to earlier keys. After training on sequences of up to six tokens, positions 6 and 7 and offsets −6 and −7 are unseen.</figcaption>
+</figure>
+<blockquote>
+<p>A rule can assign a bias to a new offset. Will the model still predict accurately?</p>
+</blockquote>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S09" class="level2 side" data-t="652" data-unit="Transformers">
+<h2 class="side" data-t="652" data-unit="Transformers">Three uses of attention in the original Transformer</h2>
+<ul>
+<li><strong>Encoder self-attention</strong> lets every source position read the entire source.</li>
+<li><strong>Decoder self-attention</strong> restricts each row to the current and earlier input positions.</li>
+<li><strong>Cross-attention</strong> uses decoder queries with keys and values from the encoder.</li>
+</ul>
+<figure>
+  <svg viewBox="0 0 840 750" role="img" aria-labelledby="arch-title arch-desc" text-anchor="middle" font-size="25" font-weight="600">
+    <title id="arch-title">The original encoder–decoder Transformer</title>
+    <desc id="arch-desc">The encoder reads the source with self-attention over every position. The decoder reads the shifted target with masked self-attention, then reads the encoder output through cross-attention, and predicts the next token.</desc>
+    <defs>
+      <marker id="arch-arrow" markerWidth="4" markerHeight="4" refX="3.6" refY="2" orient="auto"><path d="M0 0 L4 2 L0 4 Z" fill="#465c76"/></marker>
+      <marker id="arch-skip" markerWidth="4" markerHeight="4" refX="3.6" refY="2" orient="auto"><path d="M0 0 L4 2 L0 4 Z" fill="#8296ad"/></marker>
+      <marker id="arch-kv" markerWidth="4" markerHeight="4" refX="3.6" refY="2" orient="auto"><path d="M0 0 L4 2 L0 4 Z" fill="#c2701c"/></marker>
+    </defs>
+    <rect class="stack enc" x="14" y="276" width="360" height="368" rx="18"/>
+    <rect class="stack dec" x="450" y="134" width="376" height="510" rx="18"/>
+    <g class="title">
+      <text x="44" y="306" text-anchor="start">Encoder</text>
+      <text class="sub" x="344" y="306" text-anchor="end">× N layers</text>
+      <text x="480" y="164" text-anchor="start">Decoder</text>
+      <text class="sub" x="796" y="164" text-anchor="end">× N layers</text>
+    </g>
+    <!-- Data moves upward. Each sublayer is added to its own input and normalized. -->
+    <g class="flow" marker-end="url(#arch-arrow)">
+      <path d="M194 664 V627"/><path d="M194 595 V566"/><path d="M194 492 V478"/><path d="M194 438 V424"/><path d="M194 374 V360"/>
+      <path d="M638 664 V627"/><path d="M638 595 V566"/><path d="M638 492 V478"/><path d="M638 438 V424"/>
+      <path d="M638 350 V336"/><path d="M638 296 V282"/><path d="M638 232 V218"/><path d="M638 178 V120"/><path d="M638 70 V40"/>
+      <path d="M128 610 H177"/><path d="M704 610 H655"/>
+    </g>
+    <g class="skip" marker-end="url(#arch-skip)">
+      <path d="M194 580 H30 V457 H42"/><path d="M194 430 H30 V339 H42"/>
+      <path d="M638 580 H811 V457 H798"/><path d="M638 430 H811 V315 H798"/><path d="M638 288 H811 V197 H798"/>
+    </g>
+    <path id="arch-kv-path" class="kv" marker-end="url(#arch-kv)" d="M194 320 V236 H412 V386 H478"/>
+    <text class="kv sub" x="303" y="222">keys and values</text>
+    <g>
+      <rect id="arch-enc-out" class="norm" x="44" y="320" width="300" height="38" rx="9"/>
+      <text class="norm" x="194" y="348">Add &amp; Norm</text>
+      <rect class="plain" x="44" y="374" width="300" height="48" rx="9"/>
+      <text class="plain" x="194" y="407">Feed-forward network</text>
+      <rect class="norm" x="44" y="438" width="300" height="38" rx="9"/>
+      <text class="norm" x="194" y="466">Add &amp; Norm</text>
+      <rect id="arch-self" class="self" x="44" y="492" width="300" height="72" rx="9"/>
+      <text class="self" x="194" y="522">Self-attention</text>
+      <text class="self sub" x="194" y="550">reads every source position</text>
+      <rect class="norm" x="480" y="178" width="316" height="38" rx="9"/>
+      <text class="norm" x="638" y="206">Add &amp; Norm</text>
+      <rect class="plain" x="480" y="232" width="316" height="48" rx="9"/>
+      <text class="plain" x="638" y="265">Feed-forward network</text>
+      <rect class="norm" x="480" y="296" width="316" height="38" rx="9"/>
+      <text class="norm" x="638" y="324">Add &amp; Norm</text>
+      <rect id="arch-cross" class="cross" x="480" y="350" width="316" height="72" rx="9"/>
+      <text class="cross" x="638" y="380">Cross-attention</text>
+      <text class="cross sub" x="638" y="408">Q: decoder · K, V: encoder</text>
+      <rect class="norm" x="480" y="438" width="316" height="38" rx="9"/>
+      <text class="norm" x="638" y="466">Add &amp; Norm</text>
+      <rect id="arch-masked" class="masked" x="480" y="492" width="316" height="72" rx="9"/>
+      <text class="masked" x="638" y="522">Masked self-attention</text>
+      <text class="masked sub" x="638" y="550">current and earlier positions</text>
+      <rect class="plain" x="480" y="70" width="316" height="48" rx="9"/>
+      <text class="plain" x="638" y="103">Linear + softmax</text>
+      <rect class="embed" x="44" y="664" width="300" height="72" rx="9"/>
+      <text class="embed" x="194" y="694">Source embedding</text>
+      <text class="embed sub" x="194" y="722">“The robot picked …”</text>
+      <rect class="embed" x="480" y="664" width="316" height="72" rx="9"/>
+      <text class="embed" x="638" y="694">Target embedding</text>
+      <text class="embed sub" x="638" y="722">“Il robot ha …” shifted right</text>
+    </g>
+    <g class="plus">
+      <circle cx="194" cy="610" r="15"/><path d="M186 610 H202 M194 602 V618"/>
+      <circle cx="638" cy="610" r="15"/><path d="M630 610 H646 M638 602 V618"/>
+    </g>
+    <text class="sub note" x="122" y="617" text-anchor="end">positions</text>
+    <text class="sub note" x="710" y="617" text-anchor="start">positions</text>
+    <text class="sub out" x="638" y="26">next-token probabilities</text>
+  </svg>
+  <div class="mask">
+    <b>Causal mask in the decoder</b>
+    <img src="assets/causal-mask.png" alt="A causal mask allows the dark lower triangle, including the diagonal.">
+  </div>
+</figure>
+<div class="credit">
+<p><a href="https://arxiv.org/abs/1706.03762">Vaswani et al. (2017)</a></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S10" class="level2 side" data-t="771" data-unit="Transformers" data-demo="attention#causal" data-label="Test the mask">
+<h2 class="side" data-t="771" data-unit="Transformers" data-demo="attention#causal" data-label="Test the mask">Teacher forcing and parallel training</h2>
+<p>During training, feed the <strong>true prefix</strong> to the decoder. Shift the input right so each position predicts the next token.</p>
+<p>The causal mask lets the Transformer compute all <span class="math inline">T</span> losses in one parallel pass. An RNN still needs <span class="math inline">T</span> sequential updates.</p>
+<figure>
+<img src="assets/teacher-forcing.png" alt="The shifted input starts with a start symbol. Each column predicts the target beneath it." />
+<figcaption aria-hidden="true">The shifted input starts with a start symbol. Each column predicts the target beneath it.</figcaption>
+</figure>
+<p><span class="math display">\mathcal L=-\frac{1}{T}\sum_{t=1}^{T}\log p_\theta(x_t\mid x_{&lt;t})</span></p>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S11" class="level2" data-t="825" data-unit="Tokenization">
+<h2 data-t="825" data-unit="Tokenization">How much text should a token represent?</h2>
+<p>Consider the word <strong>robots</strong>.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Unit</th>
+<th style="text-align: left;">Example split</th>
+<th style="text-align: left;">Consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Character</td>
+<td style="text-align: left;">r · o · b · o · t · s</td>
+<td style="text-align: left;">Small alphabet, long sequences</td>
+</tr>
+<tr>
+<td style="text-align: left;">Word</td>
+<td style="text-align: left;">robots</td>
+<td style="text-align: left;">Short sequences, many rare words</td>
+</tr>
+<tr>
+<td style="text-align: left;">Subword</td>
+<td style="text-align: left;">robot · s</td>
+<td style="text-align: left;">A common stem can appear in many words</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Can a corpus tell us which groups of characters are worth keeping together?</p>
+</blockquote>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S12" class="level2" data-t="912" data-unit="Tokenization" data-demo="bpe#learn" data-label="Count pairs">
+<h2 data-t="912" data-unit="Tokenization" data-demo="bpe#learn" data-label="Count pairs">Byte-pair encoding learns a vocabulary and merge rules</h2>
+<p><strong>TrainBPE</strong><span class="math inline">(C,k)</span> learns up to <span class="math inline">k</span> merges from a sequence of characters <span class="math inline">C</span>.</p>
+<div class="algorithm">
+<ul>
+<li><span class="math inline">V \gets \mathrm{Set}(C), \quad R \gets [\,]</span> <span class="comment">// initial vocabulary and empty rule list</span></li>
+<li><strong>for</strong> <span class="math inline">i \gets 1</span> <strong>to</strong> <span class="math inline">k</span> <strong>do</strong>
+<ul>
+<li><span class="math inline">F \gets \mathrm{CountAdjacentPairs}(C)</span> <span class="comment">// skip pairs containing a space</span></li>
+<li><strong>if</strong> <span class="math inline">F = \varnothing</span> <strong>then break</strong></li>
+<li><span class="math inline">(t_L,t_R) \gets \arg\max_{p \in \mathrm{keys}(F)} F[p]</span> <span class="comment">// first occurrence breaks ties</span></li>
+<li><span class="math inline">t_{\mathrm{new}} \gets t_L \mathbin{\Vert} t_R</span> <span class="comment">// concatenate the two tokens</span></li>
+<li><span class="math inline">V \gets V \cup \{t_{\mathrm{new}}\}</span> <span class="comment">// keep both original tokens</span></li>
+<li><span class="math inline">C \gets \mathrm{ReplaceAll}(C,(t_L,t_R),t_{\mathrm{new}})</span> <span class="comment">// left to right, no overlaps</span></li>
+<li><span class="math inline">R.\mathrm{append}((t_L,t_R) \to t_{\mathrm{new}})</span></li>
+</ul></li>
+<li><strong>return</strong> <span class="math inline">V, R</span></li>
+</ul>
+</div>
+<p><strong>Encoding</strong> applies the rules in <span class="math inline">R</span> to new text in the order learned.</p>
+<div class="credit">
+<p><a href="https://aclanthology.org/P16-1162/">Sennrich, Haddow &amp; Birch (2016)</a></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S13" class="level2" data-t="992" data-unit="Tokenization" data-demo="bpe#example" data-label="Try seven merges">
+<h2 data-t="992" data-unit="Tokenization" data-demo="bpe#example" data-label="Try seven merges">How many tokens do seven BPE merges save?</h2>
+<div class="example">
+<p>The robots melted the robot's unbearably cheesy fondue</p>
+</div>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Rule</th>
+<th style="text-align: left;">New token</th>
+<th style="text-align: right;">Replacements</th>
+<th style="text-align: right;">Tokens left</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Start</td>
+<td style="text-align: left;">One per character</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;"><strong>54</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">h + e → he</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">51</td>
+</tr>
+<tr>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">r + o → ro</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">49</td>
+</tr>
+<tr>
+<td style="text-align: left;">3–5</td>
+<td style="text-align: left;">rob → robo → robot</td>
+<td style="text-align: right;">2 each</td>
+<td style="text-align: right;"><strong>43</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">6–7</td>
+<td style="text-align: left;">The, robots</td>
+<td style="text-align: right;">1 each</td>
+<td style="text-align: right;"><strong>41</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Keep case and spaces. After five merges, every remaining eligible pair occurs just once.</p>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S14" class="level2" data-t="1066" data-unit="Language models">
+<h2 data-t="1066" data-unit="Language models">Making long language sequences practical</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Design choice</th>
+<th style="text-align: left;">What it changes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Decoder-only model</strong></td>
+<td style="text-align: left;">One causal stack predicts the next token from its prefix.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Byte-level BPE</strong></td>
+<td style="text-align: left;">Starting with all 256 bytes gives every byte sequence a representation.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Rotary positions (RoPE)</strong></td>
+<td style="text-align: left;">Rotations of queries and keys make the positional term depend on their offset.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>FlashAttention</strong></td>
+<td style="text-align: left;">Blockwise computation avoids storing the full matrix of attention scores in GPU memory.</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Dense attention still evaluates a quadratic number of query–key pairs.</p>
+</blockquote>
+<div class="credit">
+<p><a href="https://arxiv.org/abs/2104.09864">Su et al., RoFormer</a> · <a href="https://arxiv.org/abs/2205.14135">Dao et al., FlashAttention</a></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S15" class="level2" data-t="1222" data-unit="Language models">
+<h2 data-t="1222" data-unit="Language models">From fine-tuning to examples in the prompt</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Model</th>
+<th style="text-align: right;">Parameters</th>
+<th style="text-align: left;">How the task is specified</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">GPT (2018)</td>
+<td style="text-align: right;">117 million</td>
+<td style="text-align: left;">Fine-tune pretrained weights on task data.</td>
+</tr>
+<tr>
+<td style="text-align: left;">GPT-2 (2019)</td>
+<td style="text-align: right;">1.5 billion</td>
+<td style="text-align: left;">Describe a task through context and ask for a continuation.</td>
+</tr>
+<tr>
+<td style="text-align: left;">GPT-3 (2020)</td>
+<td style="text-align: right;">175 billion</td>
+<td style="text-align: left;">Put worked examples in the prompt and continue the pattern.</td>
+</tr>
+</tbody>
+</table>
+<div class="example">
+<p>s!po#on → spoon  c@u!p → cup  f#o!rk → ?</p>
+</div>
+<p><strong>In-context learning</strong> uses examples at inference time with the weights fixed.</p>
+<div class="credit">
+<p><a href="https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf">Radford et al. (2018)</a> · <a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">Radford et al. (2019)</a> · <a href="https://arxiv.org/abs/2005.14165">Brown et al. (2020)</a></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S16" class="level2 side" data-t="1316" data-unit="Scaling">
+<h2 class="side" data-t="1316" data-unit="Scaling">The Bitter Lesson and in-context learning</h2>
+<p>Sutton argued that general methods often gain more from additional computation than hand-designed solutions do.</p>
+<p><strong>Word cleanup task</strong><br />
+How much does accuracy improve when we put more examples in the prompt?</p>
+<p>The larger models in this experiment make better use of the examples.</p>
+<figure>
+<img src="assets/few-shot.png" alt="Accuracy for removing random symbols from words versus the number of examples in the prompt." />
+<figcaption aria-hidden="true">Accuracy for removing random symbols from words versus the number of examples in the prompt.</figcaption>
+</figure>
+<div class="credit">
+<p><a href="https://www.cs.utexas.edu/~eunsol/courses/data/bitter_lesson.pdf">Sutton (2019)</a> · <a href="https://arxiv.org/pdf/2005.14165#page=4">Brown et al. (2020), Fig. 1.2</a></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S17" class="level2" data-t="1406" data-unit="Scaling">
+<h2 data-t="1406" data-unit="Scaling">How should we spend a fixed training budget?</h2>
+<p>For a dense language model with <span class="math inline">N</span> parameters trained on <span class="math inline">D</span> tokens, approximate training compute by <strong><span class="math inline">C\approx 6ND</span></strong> floating-point operations.</p>
+<figure>
+  <img src="assets/chinchilla-fig2.png" alt="Training loss, optimal model size and optimal token count versus compute. Blue GPT-1, GPT-2 and GPT-3 points overlay the model size and token panels.">
+  <svg viewBox="0 0 4096 1080" aria-hidden="true">
+    <!-- Approximate ETH markers. Both x axes use 6ND. See the S17 tick calibration in README.md. -->
+    <g id="gpt" font-family="Arial, Helvetica, sans-serif" font-size="64" font-weight="bold" text-anchor="middle" fill="#133e85" stroke="white" stroke-width="14" stroke-linejoin="round" paint-order="stroke fill">
+    <g id="parameters">
+      <g id="GPT-1-N" transform="translate(1652.25 794.19)">
+        <path d="M0 0 L-14 -62" stroke="#133e85" stroke-width="5" fill="none"/>
+        <circle r="23" fill="#1054ad" stroke-width="7"/>
+        <text x="-14" y="-82">GPT-1</text>
+      </g>
+      <g id="GPT-2-N" transform="translate(1943.87 597.28)">
+        <path d="M0 0 L-56 -70" stroke="#133e85" stroke-width="5" fill="none"/>
+        <circle r="23" fill="#1054ad" stroke-width="7"/>
+        <text x="-56" y="-90">GPT-2</text>
+      </g>
+      <g id="GPT-3-N" transform="translate(2434.17 229.91)">
+        <path d="M0 0 L-63 -52" stroke="#133e85" stroke-width="5" fill="none"/>
+        <circle r="23" fill="#1054ad" stroke-width="7"/>
+        <text x="-63" y="-72">GPT-3</text>
+      </g>
+    </g>
+    <g id="tokens">
+      <g id="GPT-1-D" transform="translate(2980.35 786.13)">
+        <path d="M0 0 L74 61" stroke="#133e85" stroke-width="5" fill="none"/>
+        <circle r="23" fill="#1054ad" stroke-width="7"/>
+        <text x="74" y="121">GPT-1</text>
+      </g>
+      <g id="GPT-2-D" transform="translate(3271.97 579.5)">
+        <path d="M0 0 L97 67" stroke="#133e85" stroke-width="5" fill="none"/>
+        <circle r="23" fill="#1054ad" stroke-width="7"/>
+        <text x="97" y="127">GPT-2</text>
+      </g>
+      <g id="GPT-3-D" transform="translate(3762.27 274.28)">
+        <path d="M0 0 L-81 67" stroke="#133e85" stroke-width="5" fill="none"/>
+        <circle r="23" fill="#1054ad" stroke-width="7"/>
+        <text x="-81" y="127">GPT-3</text>
+      </g>
+    </g>
+    </g>
+  </svg>
+</figure>
+<p>Chinchilla suggests scaling <span class="math inline">N</span> and <span class="math inline">D</span> roughly as <span class="math inline">\sqrt{C}</span>, with about <strong>20 training tokens per parameter</strong> in that study.</p>
+<div class="credit">
+<p><a href="https://arxiv.org/pdf/2203.15556#page=5">Hoffmann et al. (2022), Fig. 2</a> · Blue GPT points added from the ETH lecture’s approximate values</p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S18" class="level2" data-t="1516" data-unit="Scaling">
+<h2 data-t="1516" data-unit="Scaling">Scaling laws and the cost of using a model</h2>
+<p>At each training budget, which model size minimizes validation loss?</p>
+<figure>
+<img src="assets/extrapolation.png" alt="Illustrative equal-compute curves and a comparison of model size with training tokens." />
+<figcaption aria-hidden="true">Illustrative equal-compute curves and a comparison of model size with training tokens.</figcaption>
+</figure>
+<p>More training on a <strong>smaller model</strong> can lower the cost per prediction.</p>
+<div class="credit">
+<p><a href="https://arxiv.org/abs/2203.15556">Hoffmann et al. (2022)</a> · <a href="https://arxiv.org/abs/2401.00448">Sardana et al. (2024)</a> · Lecture illustration</p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S19" class="level2 divider" data-t="1645" data-unit="Vision and language">
+<h2 class="divider" data-t="1645" data-unit="Vision and language">How can a Transformer read an image?</h2>
+<p>We have a sequence of words. What should count as one visual token?</p>
+<div class="ribbon">
+<p><span class="word">Pick</span> <span class="word">up</span> <span class="word">the</span> <span class="word">spoon</span> <span class="arrow">+</span> <span class="vision">a camera frame</span></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S20" class="level2 side" data-t="1678" data-unit="Vision and language">
+<h2 class="side" data-t="1678" data-unit="Vision and language">A Vision Transformer turns patches into tokens</h2>
+<ol type="1">
+<li>Divide a <span class="math inline">224 \times 224</span> image into <span class="math inline">16 \times 16</span> patches. That gives <span class="math inline">14^2=196</span> patches.</li>
+<li>Flatten each RGB patch into <span class="math inline">16 \cdot 16 \cdot 3=768</span> numbers and apply a shared linear projection.</li>
+<li>Add position information. A classification token brings the total to <strong>197</strong>.</li>
+</ol>
+<figure>
+<img src="assets/patches.png" alt="An image patch is flattened, projected and combined with a position embedding." />
+<figcaption aria-hidden="true">An image patch is flattened, projected and combined with a position embedding.</figcaption>
+</figure>
+<div class="credit">
+<p><a href="https://arxiv.org/abs/2010.11929">Dosovitskiy et al., ViT (2021)</a></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S21" class="level2 dense" data-t="1841" data-unit="Vision and language">
+<h2 class="dense" data-t="1841" data-unit="Vision and language">CLIP matches images and captions</h2>
+<div class="clip-batch">
+<p>For <span class="math inline">N</span> image–caption pairs, compute all <span class="math inline">N^2</span> cosine similarities <span class="math inline">s_{ij}=I_i^\top T_j</span> using unit vectors.</p>
+<figure>
+<img src="assets/clip.png" alt="The image and text encoders project each input into a shared embedding space." />
+<figcaption aria-hidden="true">The image and text encoders project each input into a shared embedding space.</figcaption>
+</figure>
+<p>Each row and column should peak on the <strong>diagonal</strong>.</p>
+</div>
+<figure>
+<img src="assets/clip-matrix.png" alt="Images index rows and captions index columns. The blue diagonal marks the matched pairs." />
+<figcaption aria-hidden="true">Images index rows and captions index columns. The blue diagonal marks the matched pairs.</figcaption>
+</figure>
+<p><span class="math display">\mathcal L_{\mathrm{CLIP}}=-\frac{1}{2N}\sum_{i=1}^{N}\Biggl[
+\underbrace{\quad\log\frac{e^{s_{ii}/\tau}}{\sum_{j=1}^N e^{s_{ij}/\tau}}\quad}_{\small\color{#164d91}\text{Image}\,\to\,\text{text (row)}}
++
+\underbrace{\quad\log\frac{e^{s_{ii}/\tau}}{\sum_{j=1}^N e^{s_{ji}/\tau}}\quad}_{\small\color{#164d91}\text{Text}\,\to\,\text{image (column)}}
+\Biggr]</span></p>
+<p>CLIP learns the temperature <span class="math inline">\tau</span>. A smaller <span class="math inline">\tau</span> makes each softmax distribution sharper.</p>
+<div class="credit">
+<p><a href="https://arxiv.org/pdf/2103.00020#page=2">Radford et al. (2021), Fig. 1</a></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S22" class="level2" data-t="1909" data-unit="Vision and language">
+<h2 data-t="1909" data-unit="Vision and language">LLaVA puts visual features in the text sequence</h2>
+<p>A connector maps image features into the language model’s embedding space. Text positions can then read visual tokens through <strong>self-attention</strong>.</p>
+<figure>
+  <svg viewBox="0 0 1600 480" role="img" aria-labelledby="llava-title llava-desc" text-anchor="middle" font-size="30" font-weight="600" fill="#15253f">
+    <title id="llava-title">How LLaVA-1.5 builds one input sequence</title>
+    <desc id="llava-desc">The CLIP vision encoder and MLP connector produce the image tokens. The tokenizer and embedding lookup produce the text tokens. The language model reads the image tokens followed by the text tokens and generates the answer.</desc>
+    <defs>
+      <marker id="llava-arrow" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto">
+        <path d="M0 0 L5 2.5 L0 5 Z" fill="#465c76"/>
+      </marker>
+    </defs>
+    <!-- The two branches point to separate spans of the same sequence. -->
+    <g fill="none" stroke="#465c76" stroke-width="4" marker-end="url(#llava-arrow)">
+      <path d="M187 66 H242"/>
+      <path d="M468 66 H522"/>
+      <path id="llava-visual-path" d="M655 120 V185"/>
+      <path d="M1360 66 H1305"/>
+      <path d="M1112 66 H1054"/>
+      <path id="llava-text-path" d="M945 120 V185"/>
+      <path d="M800 311 V366"/>
+      <path d="M1096 420 H1192"/>
+    </g>
+    <g fill="#164d91">
+      <text x="92" y="116">Image</text>
+      <g transform="translate(92 10)">
+        <rect x="-67" y="61" width="134" height="13" rx="6" fill="#91bddd"/>
+        <path d="M17 60 Q58 66 40 34" fill="none" stroke="#c57734" stroke-width="10" stroke-linecap="round"/>
+        <path d="M-24 61 Q-24 20 0 22 Q24 20 24 61Z" fill="#d58a40"/>
+        <path d="M-22 22 L-21 0 L-9 9 Q0 6 9 9 L21 0 L22 22 Q22 39 0 39 Q-22 39-22 22" fill="#f0ad5e"/>
+        <circle cx="-9" cy="22" r="2.6" fill="#15253f"/><circle cx="9" cy="22" r="2.6" fill="#15253f"/>
+        <path d="M-4 26 H4 L0 30 Z" fill="#793b22"/>
+      </g>
+      <rect x="246" y="12" width="216" height="108" rx="14" fill="#e2efff" stroke="#7fa9d9" stroke-width="2"/>
+      <text x="354" y="59">CLIP ViT</text>
+      <text x="354" y="96" font-weight="400">frozen</text>
+      <rect id="llava-connector" x="526" y="12" width="258" height="108" rx="14" fill="#e2efff" stroke="#7fa9d9" stroke-width="2"/>
+      <text x="655" y="59">MLP connector</text>
+      <text x="655" y="96" font-weight="400">trainable</text>
+    </g>
+    <g fill="#5a398d">
+      <text x="1480" y="57">Text prompt</text>
+      <text x="1480" y="97" font-weight="400">“Describe this.”</text>
+      <rect x="1118" y="12" width="182" height="108" rx="14" fill="#efe7fc" stroke="#ad95d3" stroke-width="2"/>
+      <text x="1209" y="76">Tokenizer</text>
+      <rect id="llava-lookup" x="840" y="12" width="210" height="108" rx="14" fill="#efe7fc" stroke="#ad95d3" stroke-width="2"/>
+      <text x="945" y="59">Embedding</text>
+      <text x="945" y="96">lookup</text>
+    </g>
+    <rect x="504" y="185" width="592" height="124" rx="16" fill="white" stroke="#8296ad" stroke-width="3"/>
+    <g fill="#164d91">
+      <rect id="llava-image-tokens" x="514" y="195" width="281" height="104" rx="9" fill="#e2efff"/>
+      <text x="655" y="233">Image tokens</text>
+      <text x="655" y="278" font-size="36" font-weight="500">i₁　i₂　…　iₘ</text>
+    </g>
+    <g fill="#5a398d">
+      <rect id="llava-text-tokens" x="805" y="195" width="281" height="104" rx="9" fill="#efe7fc"/>
+      <text x="945" y="233">Text tokens</text>
+      <text x="945" y="278" font-size="36" font-weight="500">w₁　w₂　…　wₙ</text>
+    </g>
+    <text x="469" y="257" text-anchor="end" fill="#465c76">One input sequence</text>
+    <rect x="504" y="370" width="592" height="100" rx="14" fill="#edf1f6" stroke="#8296ad" stroke-width="2"/>
+    <text x="800" y="412">Language model</text>
+    <text x="800" y="450" font-weight="400">Causal self-attention</text>
+    <g fill="#10604c">
+      <text x="1380" y="412">Text output</text>
+      <text x="1380" y="450" font-weight="400">“A cat sitting on a mat.”</text>
+    </g>
+  </svg>
+</figure>
+<p>The original LLaVA used a linear projection. <strong>LLaVA-1.5</strong> uses an MLP connector.</p>
+<div class="credit">
+<p><a href="https://arxiv.org/abs/2304.08485">Liu et al. (2023)</a> · <a href="https://arxiv.org/abs/2310.03744">LLaVA-1.5</a></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S23" class="level2 side" data-t="2020" data-unit="Vision and language">
+<h2 class="side" data-t="2020" data-unit="Vision and language">Flamingo reads visual features through cross-attention</h2>
+<p>A <strong>Perceiver Resampler</strong> converts visual features into a fixed number of vectors per image or video.</p>
+<p>At selected layers, text queries attend to visual keys and values through a gated branch.</p>
+<p><span class="math display">x&#39;=x+\tanh(\alpha)\,\mathrm{CrossAttn}(x,v)</span></p>
+<p>The gate starts at <span class="math inline">\alpha=0</span>. What does the language model see at initialization?</p>
+<figure>
+<img src="assets/flamingo.png" alt="A frozen language model reads the resampled visual features at gated cross-attention layers." />
+<figcaption aria-hidden="true">A frozen language model reads the resampled visual features at gated cross-attention layers.</figcaption>
+</figure>
+<div class="credit">
+<p><a href="https://arxiv.org/abs/2204.14198">Alayrac et al. (2022)</a></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S24" class="level2" data-t="2129" data-unit="Vision and language">
+<h2 data-t="2129" data-unit="Vision and language">Joint pretraining across modalities</h2>
+<p>A training sequence can interleave multiple kinds of data. Each modality needs a representation that the shared model can process.</p>
+<figure>
+<img src="assets/modalities.png" alt="Possible sequences for captioning, audio transcription, video questions and multimodal reasoning." />
+<figcaption aria-hidden="true">Possible sequences for captioning, audio transcription, video questions and multimodal reasoning.</figcaption>
+</figure>
+<p><strong>Chameleon</strong> is an image–text example. It learns from sequences of discrete image and text tokens together.</p>
+<div class="credit">
+<p><a href="https://arxiv.org/abs/2405.09818">Chameleon Team (2024)</a> · Schematic of possible inputs</p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S25" class="level2" data-t="2218" data-unit="Vision and language">
+<h2 data-t="2218" data-unit="Vision and language">How vision and language meet</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Model</th>
+<th style="text-align: left;">Where the modalities interact</th>
+<th style="text-align: left;">Design trade-off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>CLIP</strong></td>
+<td style="text-align: left;">Similarities between image and text embeddings</td>
+<td style="text-align: left;">Efficient retrieval of whole examples</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>LLaVA</strong></td>
+<td style="text-align: left;">A sequence of projected visual features and text</td>
+<td style="text-align: left;">Each patch uses context space</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Flamingo</strong></td>
+<td style="text-align: left;">Gated cross-attention to visual memory</td>
+<td style="text-align: left;">Resampling limits the visual detail available</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Chameleon</strong></td>
+<td style="text-align: left;">A shared sequence of discrete tokens</td>
+<td style="text-align: left;">Joint prediction requires an image tokenizer</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Where do the inputs interact? Which components were trained together?</p>
+</blockquote>
+<div class="credit">
+<p>Radford et al. (2021) · Liu et al. (2023) · Alayrac et al. (2022) · Chameleon Team (2024)</p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S26" class="level2 divider" data-t="2314" data-unit="Robot actions">
+<h2 class="divider" data-t="2314" data-unit="Robot actions">Can the next token move a robot?</h2>
+<p>We can ask a model to describe a scene. What should it predict to act on the scene?</p>
+<div class="ribbon">
+<p><span class="word">Pick up the spoon</span> <span class="arrow">+</span> <span class="vision">camera frame</span> <span class="arrow">→</span> <span class="action">gripper motion</span></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S27" class="level2" data-t="2374" data-unit="Robot actions" data-demo="catch#delay" data-label="Test a delay">
+<h2 data-t="2374" data-unit="Robot actions" data-demo="catch#delay" data-label="Test a delay">Vision, language and action</h2>
+<p>A <strong>vision-language-action model (VLA)</strong> can condition its action predictions on an instruction and an image.</p>
+<figure>
+<img src="assets/instruction.png" data-figure="answer-action" data-before="assets/answer.png" alt="The instruction “Pick up the spoon” and a tabletop view condition a robot command." />
+<figcaption aria-hidden="true">The instruction “Pick up the spoon” and a tabletop view condition a robot command.</figcaption>
+</figure>
+<blockquote>
+<p>If the robot needs to know whether the gripper is moving, which observations must we supply?</p>
+</blockquote>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S28" class="level2 side" data-t="2420" data-unit="Robot actions">
+<h2 class="side" data-t="2420" data-unit="Robot actions">Turning continuous actions into discrete tokens</h2>
+<p>Both RT-2 and OpenVLA divide each action coordinate into <strong>256 bins</strong>.</p>
+<ul>
+<li>RT-2 uses the coordinate’s training range.</li>
+<li>OpenVLA uses its 1st and 99th percentiles to reduce the influence of outliers. It reassigns 256 rarely used token IDs.</li>
+</ul>
+<p>One seven-dimensional action takes seven tokens with this scheme.</p>
+<figure>
+<img src="assets/bins.png" alt="OpenVLA-style coordinate normalization, uniform bins and token IDs." />
+<figcaption aria-hidden="true">OpenVLA-style coordinate normalization, uniform bins and token IDs.</figcaption>
+</figure>
+<div class="credit">
+<p><a href="https://arxiv.org/abs/2307.15818">Brohan et al. (2023)</a> · <a href="https://arxiv.org/html/2406.09246v1#S3.SS2">Kim et al. (2024), §3.2</a></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S29" class="level2 side" data-t="2571" data-unit="Robot actions" data-demo="chunking#overlap" data-label="Read one column">
+<h2 class="side" data-t="2571" data-unit="Robot actions" data-demo="chunking#overlap" data-label="Read one column">Action chunking and temporal ensembling</h2>
+<p>A <strong>chunk</strong> predicts <span class="math inline">k</span> actions together, from <span class="math inline">a_t</span> through <span class="math inline">a_{t+k-1}</span>. Executing them all delays feedback until the next query.</p>
+<p>With <strong>temporal ensembling</strong>, query at every step. Average the <span class="math inline">n</span> predictions for the <strong>same execution time</strong> <span class="math inline">u</span>. Positive <span class="math inline">m</span> favors older predictions.</p>
+<figure>
+<img src="assets/ensemble.png" alt="For four overlapping chunks, the highlighted column contains four predictions for time t plus three." />
+<figcaption aria-hidden="true">For four overlapping chunks, the highlighted column contains four predictions for time t plus three.</figcaption>
+</figure>
+<p><span class="math display">a_u=\frac{\sum_{i=0}^{n-1}e^{-mi}\,\hat a_u^{(i)}}{\sum_{i=0}^{n-1}e^{-mi}},\qquad i=0\ \text{is the oldest prediction for }u.</span></p>
+<div class="credit">
+<p><a href="https://arxiv.org/pdf/2304.13705#page=5">Zhao et al. (2023), Algorithm 2</a></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S30" class="level2 side" data-t="2720" data-unit="Robot actions" data-demo="act#inside" data-label="Look inside a chunk">
+<h2 class="side" data-t="2720" data-unit="Robot actions" data-demo="act#inside" data-label="Look inside a chunk">ACT predicts continuous joint targets at 50 Hz</h2>
+<p><strong>Action Chunking with Transformers (ACT)</strong> trains a conditional VAE to predict a sequence of joint targets for two arms.</p>
+<p>The paper’s <span class="math inline">k=100</span> example spans <strong>2 seconds</strong>. That chunk contains <span class="math inline">100 \times 14=1{,}400</span> values.</p>
+<figure>
+<img src="assets/battery.png" data-video="assets/battery.mp4" alt="Two robot arms insert a battery into a slot." />
+<figcaption aria-hidden="true">Two robot arms insert a battery into a slot.</figcaption>
+</figure>
+<div class="credit">
+<p><a href="https://arxiv.org/pdf/2304.13705#page=18">Zhao et al. (2023), Table III</a> · <a href="https://tonyzhaozh.github.io/aloha/">ALOHA rollouts</a> · Clip via ETH</p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S31" class="level2" data-t="2799" data-unit="Action compression" data-demo="fast#bins" data-label="Compare rates">
+<h2 data-t="2799" data-unit="Action compression" data-demo="fast#bins" data-label="Compare rates">Why can per-step binning fail at high frequency?</h2>
+<p>Sample the same smooth motion for one second. One normalized coordinate follows <span class="math inline">x(t)=t/16</span> for <span class="math inline">0\le t&lt;1</span>. Its bin is <span class="math inline">\lfloor 128(1+x(t))\rfloor</span>.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Control rate</th>
+<th style="text-align: left;">First five bin IDs for one coordinate</th>
+<th style="text-align: right;">Tokens for 7 coordinates in 1 s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">5 Hz</td>
+<td style="text-align: left;">128, 129, 131, 132, 134</td>
+<td style="text-align: right;">35</td>
+</tr>
+<tr>
+<td style="text-align: left;">50 Hz</td>
+<td style="text-align: left;">128, 128, 128, 128, 128</td>
+<td style="text-align: right;">350</td>
+</tr>
+</tbody>
+</table>
+<p>A model can learn to repeat a token and still miss a critical change in motion.</p>
+<blockquote>
+<p>Which representation could describe the motion of the whole chunk?</p>
+</blockquote>
+<div class="credit">
+<p>Worked example based on <a href="https://arxiv.org/html/2501.09747v1#S4">Pertsch et al. (2025), §IV</a></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S32" class="level2" data-t="2945" data-unit="Action compression" data-demo="fast#codec" data-label="Decode a chunk">
+<h2 data-t="2945" data-unit="Action compression" data-demo="fast#codec" data-label="Decode a chunk">FAST compresses a whole action chunk</h2>
+<p>Apply a <strong>discrete cosine transform (DCT)</strong> along time for each normalized action coordinate. Quantize the coefficients with <span class="math inline">\bar C=\operatorname{round}(\gamma C)</span>.</p>
+<figure>
+<img src="assets/fast.png" alt="DCT, quantization, frequency-first interleaving across dimensions and byte-pair encoding." />
+<figcaption aria-hidden="true">DCT, quantization, frequency-first interleaving across dimensions and byte-pair encoding.</figcaption>
+</figure>
+<p>Read across coordinates from low to high frequency. Apply <strong>BPE</strong> to the integer stream. Rounding loses precision. BPE preserves the integers exactly.</p>
+<div class="credit">
+<p><a href="https://arxiv.org/html/2501.09747v1#S5">Pertsch et al. (RSS 2025), Algorithm 1</a></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S33" class="level2" data-t="3058" data-unit="Action compression">
+<h2 data-t="3058" data-unit="Action compression">FAST training cost and inference time</h2>
+<p>At higher control rates, FAST retained useful action structure in the reported tasks. The generalist <span class="math inline">\pi_0</span>-FAST model reached comparable performance using <strong>about one-fifth of the training GPU-hours</strong>.</p>
+<figure>
+<img src="assets/fast-results.png" alt="Task performance at four control rates and learning curves over training iterations." />
+<figcaption aria-hidden="true">Task performance at four control rates and learning curves over training iterations.</figcaption>
+</figure>
+<p><strong>Inference took longer.</strong> A one-second action chunk took about 750 ms for <span class="math inline">\pi_0</span>-FAST versus 100 ms for <span class="math inline">\pi_0</span> on an RTX 4090.</p>
+<div class="credit">
+<p><a href="https://arxiv.org/html/2501.09747v1#S6.SS5">Pertsch et al. (RSS 2025), §§VI-E–F</a> · ETH diagrams</p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S34" class="level2" data-t="3130" data-unit="Action compression">
+<h2 data-t="3130" data-unit="Action compression">FAST in the real world</h2>
+<p><strong>Left</strong> · DROID policies follow instructions in unseen settings.<br />
+<strong>Right</strong> · A bimanual policy handles laundry at a control rate of 50 Hz.</p>
+<figure>
+<img src="assets/droid-laundry.png" data-video="assets/droid-laundry.mp4" alt="DROID tabletop manipulation and a two-arm robot folding laundry." />
+<figcaption aria-hidden="true">DROID tabletop manipulation and a two-arm robot folding laundry.</figcaption>
+</figure>
+<div class="credit">
+<p><a href="https://www.pi.website/research/fast">FAST project videos</a> · <a href="https://www.roboticsproceedings.org/rss21/p012.html">Pertsch et al. (RSS 2025)</a> · Accelerated footage via ETH</p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S35" class="level2" data-t="3204" data-unit="Takeaways">
+<h2 data-t="3204" data-unit="Takeaways">What should a robot model as a sequence?</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Question</th>
+<th style="text-align: left;">Design choice</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">What happened before this image?</td>
+<td style="text-align: left;">Supply history or a state estimate that captures the missing information.</td>
+</tr>
+<tr>
+<td style="text-align: left;">How should the robot use an instruction?</td>
+<td style="text-align: left;">Connect language and image features through attention.</td>
+</tr>
+<tr>
+<td style="text-align: left;">How should it coordinate the next second?</td>
+<td style="text-align: left;">Predict a chunk of actions and decide how often to replan.</td>
+</tr>
+<tr>
+<td style="text-align: left;">How many tokens should motion take?</td>
+<td style="text-align: left;">Compare per-step bins with a compressed representation of the chunk.</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>For the spoon task, when would you want the robot to reconsider its plan?</p>
+</blockquote>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S36" class="level2 references" data-t="3204" data-unit="References">
+<h2 class="references" data-t="3204" data-unit="References">Lecture and selected readings</h2>
+<p><strong>Source lecture</strong><br />
+<a href="https://www.youtube.com/watch?v=imSTfMJjp7M">Oier Mees · Sequence Modeling &amp; Transformers · ETH Zürich, 30 March 2026</a></p>
+<p><strong>Attention, tokenization and scaling</strong><br />
+<a href="https://arxiv.org/abs/1706.03762">Transformer</a> · <a href="https://aclanthology.org/P16-1162/">BPE</a> · <a href="https://www.cs.utexas.edu/~eunsol/courses/data/bitter_lesson.pdf">The Bitter Lesson</a> · <a href="https://arxiv.org/abs/2005.14165">GPT-3</a> · <a href="https://arxiv.org/abs/2203.15556">Chinchilla</a></p>
+<p><strong>Vision and language</strong><br />
+<a href="https://arxiv.org/abs/2010.11929">ViT</a> · <a href="https://arxiv.org/abs/2103.00020">CLIP</a> · <a href="https://arxiv.org/abs/2304.08485">LLaVA</a> · <a href="https://arxiv.org/abs/2204.14198">Flamingo</a> · <a href="https://arxiv.org/abs/2405.09818">Chameleon</a></p>
+<p><strong>Action prediction and compression</strong><br />
+<a href="https://arxiv.org/abs/2307.15818">RT-2</a> · <a href="https://arxiv.org/abs/2406.09246">OpenVLA</a> · <a href="https://arxiv.org/abs/2304.13705">ACT paper</a> · <a href="https://tonyzhaozh.github.io/aloha/">ALOHA videos</a> · <a href="https://www.roboticsproceedings.org/rss21/p012.html">FAST paper</a> · <a href="https://www.pi.website/research/fast">FAST videos</a></p>
+<div class="credit">
+<p>Diagrams, plots and recorded examples adapted from the ETH lecture.</p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+</main>
+<aside hidden></aside>
+<dialog aria-label="All slides"><form method="dialog"><button>Close (Esc)</button></form><div></div></dialog>
+</body>
+</html>
