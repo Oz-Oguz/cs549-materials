@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>if (!location.search && !location.hash) history.replaceState(null, "", location.pathname + "#table");</script>
+<title>The table of a batch, by softmax and by sigmoid · CS 687 Lecture 6</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;
+  --ink:#1f2933;--navy:#2f4b7c;--navyfill:#e8eef7;--accent:#d1495b;--accentfill:#fbeff1;
+  --slate:#64748b;--slatelight:#94a3b8;--amber:#e0a100;--amberfill:#f7e7bf;
+  --ground:#f1f5f8;--surface:#ffffff;--rule:#c4d1da;--rulesoft:#e3eaf0}
+*{box-sizing:border-box}
+body{font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--ground);margin:0;padding:18px 24px}
+main{max-width:1120px;margin:auto}
+main::after{content:"";display:block;height:calc(100vh - 120px)}
+.eyebrow{margin:0;color:var(--slate);font-size:15px}
+h1{font-size:28px;line-height:1.2;margin:2px 0 6px}
+.intro{margin:0 0 14px;max-width:80ch}
+a{color:var(--navy)}
+section{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:10px 18px 12px;scroll-margin-top:8px}
+.stagehead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
+.stagehead h2{margin:0;font-size:22px;line-height:1.25}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
+button{font:inherit;font-size:15px;padding:3px 8px;border:1px solid var(--navy);border-radius:5px;background:var(--surface);color:var(--ink);cursor:pointer;line-height:1.3}
+button:hover{background:var(--navyfill)}
+*:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#table-modes{display:inline-flex;flex-wrap:wrap;gap:6px}
+#table button[aria-pressed="true"],#table button[aria-pressed="true"]:hover{background:var(--navy);color:var(--surface)}
+.hint{margin:2px 0 4px;color:var(--slate);font-size:15px;line-height:1.4}
+sub,sup{font-size:.72em;line-height:0}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+noscript p{color:var(--accent)}
+
+
+.grids{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 6px}
+.gwrap{position:relative}
+#table table{border-collapse:separate;border-spacing:4px;font-variant-numeric:tabular-nums}
+#table th{font-weight:600;color:var(--slate);font-size:14px;padding:0;border:none}
+#table thead th{vertical-align:bottom}
+#table-P thead tr{height:var(--headh,74px)}
+.ch{width:91px;text-align:center}
+.ch .cap{display:block;color:var(--ink);font-weight:400;font-size:14px;line-height:1.2;padding:0 2px}
+.vec{display:block;color:var(--ink);font-size:15px;font-weight:400;line-height:1.25;margin-top:2px}
+.vec b{font-weight:700}
+.corner{text-align:left;vertical-align:top !important;color:var(--ink) !important;font-size:15px !important;line-height:1.25;width:70px}
+.corner small{display:block;color:var(--slate);font-size:14px;font-weight:400}
+.rl{white-space:nowrap;text-align:left}
+.rl img{width:42px;height:42px;vertical-align:middle;border:1px solid var(--slatelight);border-radius:2px}
+.rl .vec{display:inline-block;margin:0 0 0 6px;vertical-align:middle}
+#table td{height:44px;min-width:64px;padding:0 4px;text-align:center;font-size:18px;border-radius:3px;white-space:nowrap;cursor:pointer;
+  transition:background-color .5s,color .5s}
+#table-D td{width:91px}
+#table-P tbody td:not(.loss){width:72px;min-width:72px}
+#table td.diag{box-shadow:inset 0 0 0 2.5px var(--accent)}
+#table-D td.sel{box-shadow:inset 0 0 0 3.5px var(--amber)}
+#table-D td.diag.sel{box-shadow:inset 0 0 0 2.5px var(--accent),inset 0 0 0 6px var(--amber)}
+#table td.loss{background:none;cursor:default;min-width:86px;font-size:16px;color:var(--ink)}
+#table td.loss.rowloss{text-align:left}
+
+.ltxtv{display:block;height:24px;line-height:24px;color:var(--ink);font-weight:400;font-size:14.5px;white-space:nowrap;border-radius:3px;transition:background-color .5s}
+.ltxtv.changed{background:var(--amberfill)}
+#table th.losshead{text-align:left;padding-left:4px;color:var(--ink);font-weight:400;font-size:16px;white-space:nowrap}
+.losshead span{display:block}
+#table-footlabel{height:24px;line-height:24px}
+#table .hiddenctl{visibility:hidden}
+#table td.changed{background:var(--amberfill) !important;color:var(--ink) !important}
+.ptitle{position:absolute;left:4px;top:0;margin:0;font-size:16px;font-weight:650;color:var(--ink);white-space:nowrap}
+.mop{align-self:center;text-align:center;width:26px;padding-top:30px}
+.mop .opsym{display:block;font-size:26px;line-height:1;color:var(--slate)}
+.frame{position:absolute;border:2px dashed var(--ink);border-radius:5px;pointer-events:none}
+#table-D:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 28px;margin-top:2px;align-items:start}
+.ctlrow{display:flex;align-items:center;gap:10px;min-height:32px;font-size:16px}
+.ctlrow label{white-space:nowrap}
+.ctlrow input[type=range]{flex:1;min-width:120px;accent-color:var(--navy)}
+#table-dot{accent-color:var(--amber) !important}
+.taurow{align-items:flex-start}
+.taurow label,.taurow .val{line-height:20px}
+.unit{color:var(--slate);font-size:14px}
+.val{font-weight:700;min-width:3.4em;font-variant-numeric:tabular-nums;text-align:right}
+.slwrap{flex:1;position:relative;padding-bottom:18px}
+.slwrap input{width:100%;margin:0}
+.ticks{position:absolute;left:0;right:0;bottom:0;height:18px;font-size:14px;color:var(--slate);line-height:18px}
+.ticks span{position:absolute;white-space:nowrap}
+#table-readout{margin:0;font-size:16px;line-height:1.4;font-variant-numeric:tabular-nums}
+#table-readout .rv{border-radius:3px;padding:0 2px;transition:background-color .5s}
+#table-readout .rv.changed{background:var(--amberfill)}
+.presets{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:4px 0 0}
+.presets .lbl{color:var(--slate);margin:0 2px 0 0;font-size:15px}
+.presets .sep{width:14px}
+.caption{margin:0 0 0 8px;color:var(--slate);font-size:14.5px;line-height:1.35}
+.line{margin:5px 0 0;font-size:16px;font-variant-numeric:tabular-nums;line-height:1.45}
+.credit{margin:8px 0 0;color:var(--slate);font-size:14px;line-height:1.4}
+@media(max-width:1100px){
+  body{padding:14px 16px}
+  section{padding:10px 12px 12px}
+  .ch,#table-D td{width:80px}
+  #table-P tbody td:not(.loss){width:62px;min-width:62px}
+  #table td.loss{min-width:80px;font-size:15px}
+  #table td{font-size:17px}
+}
+@media(max-width:980px){
+  .mop{display:none}
+  .ctl{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){#table td,#table-readout .rv{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<p class="eyebrow">CS 687 · Lecture 6, part a</p>
+<h1>The table of a batch, by softmax and by sigmoid</h1>
+<p class="intro">The page shows the table of Figure 10 live: five photographs against five captions, with the dot products of CLIP ViT-B/32. The same table is read three ways, by a softmax along each row, by a softmax down each column, and by a sigmoid for every entry on its own.</p>
+<noscript><p>This page needs JavaScript. Nothing on it works without it.</p></noscript>
+
+<section id="table" data-stage="table" aria-labelledby="table-title">
+<div class="stagehead">
+  <h2 id="table-title">One batch, five pairs</h2>
+  <div class="controls">
+    <div id="table-modes" role="group" aria-label="how the table is read">
+      <button type="button" id="table-mode-rows" data-mode="rows" aria-pressed="true">Softmax along each row</button>
+      <button type="button" id="table-mode-cols" data-mode="cols" aria-pressed="false">Softmax down each column</button>
+      <button type="button" id="table-mode-sigmoid" data-mode="sigmoid" aria-pressed="false">Sigmoid for every entry</button>
+    </div>
+    <button id="table-reset" type="button">Reset</button>
+  </div>
+</div>
+<p class="hint" id="table-lede">Try first: click a dot product and drag its slider below; watch which cells flash. Then switch the mode. Red outlines mark the matching pairs.</p>
+
+<div class="grids">
+  <div class="gwrap" id="table-leftwrap">
+    <table id="table-D" tabindex="0" aria-label="dot products, one row per photograph and one column per caption; the arrow keys move the selected dot product"><thead></thead><tbody></tbody></table>
+    <div class="frame" id="table-frameL" aria-hidden="true"></div>
+  </div>
+  <div class="mop" id="table-op" aria-hidden="true"><span class="opsym">→</span></div>
+  <div class="gwrap" id="table-rightwrap">
+    <h3 class="ptitle" id="table-ptitle"></h3>
+    <table id="table-P" aria-label="probabilities of the current mode, with the losses"><thead></thead><tbody></tbody></table>
+    <div class="frame" id="table-frameR" aria-hidden="true"></div>
+  </div>
+</div>
+
+<div class="ctl">
+  <div>
+    <div class="ctlrow taurow">
+      <label for="table-invtau" title="τ is the temperature">1/<i>τ</i></label>
+      <div class="slwrap">
+        <input type="range" id="table-invtau" min="0" max="20" step="1" list="table-invtau-marks" aria-label="one over the temperature" title="1/τ; CLIP caps it at 100">
+        <datalist id="table-invtau-marks"><option value="0"></option><option value="10"></option><option value="20"></option></datalist>
+        <div class="ticks" id="table-ticks" aria-hidden="true"></div>
+      </div>
+      <span class="val" id="table-invtauval"></span>
+    </div>
+    <div class="ctlrow" id="table-brow">
+      <label for="table-b">add the bias <i>b</i> to every score</label>
+      <input type="range" id="table-b" min="-40" max="10" step="1" aria-label="b, added to every score">
+      <span class="val" id="table-bval"></span>
+    </div>
+  </div>
+  <div>
+    <div class="ctlrow">
+      <label for="table-dot">selected <span id="table-sellabel"></span></label>
+      <input type="range" id="table-dot" min="-1" max="1" step="0.01">
+      <span class="val" id="table-dotval"></span>
+    </div>
+    <p id="table-readout"></p>
+  </div>
+</div>
+<div class="presets" id="table-presets">
+  <span class="lbl">Dot products:</span>
+  <button type="button" id="table-preset-fig9" title="CLIP's dot products of Figure 10">Figure 10's</button>
+  <button type="button" id="table-preset-zero" title="every dot product zero, chosen by hand: the scores carry no information yet">all zero (start of training)</button>
+  <span class="sep"></span>
+  <span class="lbl">1/<i>τ</i> and <i>b</i>:</span>
+  <button type="button" id="table-preset-clip" title="1/τ = 100 and b = 0">CLIP's learned</button>
+  <button type="button" id="table-preset-siglip" title="b = −10 and 1/τ = 10, as SigLIP starts">SigLIP's start</button>
+  <span class="caption" id="table-caption"></span>
+</div>
+<p class="line" id="table-line"></p>
+<p id="table-live" class="visually-hidden" aria-live="polite"></p>
+</section>
+<p class="credit">The dot products are those of OpenAI's CLIP ViT-B/32 on the batch of Figure 10. Photographs: JarrahTree (CC BY 2.5 AU), Tet (CC0), bitboy (CC BY 2.0), Photomnt (public domain), Shixart1985 (CC BY 2.0), Wikimedia Commons; the thumbnails are their central squares, the part CLIP keeps.</p>
+</main>
+
+<script>
+const B = 5;
+const DOTS = [[0.36461, 0.093512, 0.094642, 0.140418, 0.154528],
+  [0.148852, 0.312098, 0.137166, 0.120881, 0.198003],
+  [0.115948, 0.098706, 0.32696, 0.110049, 0.147994],
+  [0.16495, 0.096885, 0.118886, 0.302492, 0.158874],
+  [0.131923, 0.106595, 0.094517, 0.109688, 0.297799]];
+const INV_TAU_LEARNED = 100.00000762939453;
+const IMAGES = ["dog_beach.jpg", "cat_sofa.jpg", "bus_london.jpg", "mountain_lake.jpg", "fruit_bowl.jpg"];
+const CAPTIONS = ["a black dog with an orange ball on a beach", "a cat asleep on a sofa",
+  "a red double-decker bus in a city street", "a lake below a rocky mountain", "a bowl of green apples"];
+const INV_TAU_STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100];
+function invTauValue(v) { return v === 100 ? INV_TAU_LEARNED : v; }
+function scoresOf(dots, invTau, b) { return dots.map(r => r.map(d => d * invTau + b)); }
+function softmax(z) {
+  const m = Math.max.apply(null, z);
+  const ex = z.map(v => Math.exp(v - m));
+  const s = ex.reduce((a, c) => a + c, 0);
+  return ex.map(v => v / s);
+}
+function lossAt(z, k) {
+  let s = 0;
+  for (let j = 0; j < z.length; j++) if (j !== k) s += Math.exp(z[j] - z[k]);
+  return Math.log1p(s);
+}
+function sigmoid(x) { return x >= 0 ? 1 / (1 + Math.exp(-x)) : Math.exp(x) / (1 + Math.exp(x)); }
+function softplus(x) { return x > 0 ? x + Math.log1p(Math.exp(-x)) : Math.log1p(Math.exp(x)); }
+function columnOf(Z, n) { return Z.map(r => r[n]); }
+function tableCompute(dots, invTauSetting, b) {
+  const n = dots.length, it = invTauValue(invTauSetting);
+  const S = scoresOf(dots, it, 0);
+  const Z = scoresOf(dots, it, b);
+  const rows = Z.map(r => softmax(r));
+  const colSm = [];
+  for (let c = 0; c < n; c++) colSm.push(softmax(columnOf(Z, c)));
+  const cols = Z.map((r, m) => r.map((_, c) => colSm[c][m]));
+  const lossImg = Z.map((r, m) => lossAt(r, m));
+  const lossTxt = [];
+  for (let c = 0; c < n; c++) lossTxt.push(lossAt(columnOf(Z, c), c));
+  const sumImg = lossImg.reduce((a, c) => a + c, 0), sumTxt = lossTxt.reduce((a, c) => a + c, 0);
+  const L = sumImg / (2 * n) + sumTxt / (2 * n);
+  const sig = Z.map(r => r.map(sigmoid));
+  const sigTerm = Z.map((r, m) => r.map((x, c) => m === c ? softplus(-x) : softplus(x)));
+  let yes = 0, no = 0, all = 0;
+  for (let m = 0; m < n; m++) for (let c = 0; c < n; c++) { const t = sigTerm[m][c]; all += t; if (m === c) yes += t; else no += t; }
+  return { invTau: it, S: S, Z: Z, rows: rows, cols: cols, lossImg: lossImg, lossTxt: lossTxt,
+    meanImg: sumImg / n, meanTxt: sumTxt / n, L: L, sig: sig, sigTerm: sigTerm,
+    sigYes: yes / n, sigNo: no / n, sigTotal: all / n };
+}
+function fix(x, n) {
+  let r = x.toFixed(n);
+  if (Number(r) === 0) r = (0).toFixed(n);
+  return r;
+}
+function floss(x) {
+  if (x === 0) return "0";
+  if (Number(x.toFixed(3)) >= 0.001) return fix(x, 3);
+  return x.toExponential(1).replace("e+", "e");
+}
+
+function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").replace(/%3B/g, ";"); }
+
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const minus = s => String(s).replace(/-/g, "−");
+  const lossHtml = (x, thin) => { const t = floss(x); const i = t.indexOf("e"); return i < 0 ? t : t.slice(0, i) + (thin ? " × " : " × ") + "10<sup>" + minus(t.slice(i + 1)) + "</sup>"; };
+  const THUMBS = {
+    "dog_beach.jpg": "data:image/jpeg;base64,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",
+    "cat_sofa.jpg": "data:image/jpeg;base64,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",
+    "bus_london.jpg": "data:image/jpeg;base64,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",
+    "mountain_lake.jpg": "data:image/jpeg;base64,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",
+    "fruit_bowl.jpg": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQYHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCABgAGADASIAAhEBAxEB/8QAGwAAAwEAAwEAAAAAAAAAAAAABwYFBAMCCAD/xAAzEAABAwMDAgQEBQUBAQAAAAABAgMEEQUAIQYSMUFRE2EHFHEiMoEVkUJSobHBI2Iz8P/EABoBAAIDAQEAAAAAAAAAAAAAAAQFBgIDAQD/xAAsEQACAgICAQIEBQUAAAAAAAABAgMAEQQhEjFRBUETMmEicYHwI0KRobHR/9oADAMBAAIRAxEAPwArK3uh2Kt6Ow6UJSVVIpgwlS5O5bi5KmOqVrVKK/ShPYAZA3F7hT48ZbCYjbLShx08Mq+3d2izoDqFqSHkgUrkd3JBtqFQ8W80vUcW3D2o3cEK8wgpH2pAoa/PJ7zru2bkIylc2VCtF/cMZYdwEUrKSKDIm7bhCeSJEniAnqT1yMO6IOnxvVcEZzSHZ79FctjbqlJSKV1yLe/cKFClsNMqQ4FGiiD0wcRUyrvxTEdWiN/Edxma87QlLdSlHJAPReOV94bqEzjA5pUYDnimy37miTgPJWDmmVcAEGqQQcH2y7K9aYPGWvmoahWR9279Yt6nI7auTw0Gb6fu5mcxt5u8kHRexr9+ZttPk0QM2JvyRSlCMAtpud0uk0OFwhJPQdBj4278KgBx5JJHSuuEH3lUf5Zo6xd+RSK1fYqzxdoPnneXbrfdmSClCge4warmBffXNFtvD0R9JQ4ePhXGce32ODfGPji47jtFi/29SEpCXCNFYJLnaL1smeorQosjotPQjCrZ93sNHyy4AtOhGYN+XB262l1LEdTqinSgyAaWzLARE44J+Pj880OQI65Hmjge46ktKBClKOZrXKue7Lq15ylJhIVUjxxQjwVsXIouDLjWtaLTTDR7cIiGqKITQVFckW5HFrL2gXLH40TAzgUnbUtqY0ZuiBoB2y7cnIfkKaeUkKI/TEqfulu2p4trFQKUyZtmW/fpMmc6ouAK4toJ0NOuR6OMkYUc+tOilUYW0YbN5fRIaVJT8PUhspGvHFm5e0Krm4uS3dX0yFGv+xAUmuFW2wx5bawVD6a8Tp+oytBQlJIWQEp7nGUUEkDd14zSnkEgCk5oOhbRn2N5DMt5SVHQLR0VnAvat0hbjZlSJbsiGs1A8Pnh8uVvYmRdQFJ6gjxyPb3Ikl1UdPFSmjxUPA4LN8yOQ8/UL1HKMD6UYTXFNTFI4lAA6Zxh81643e4FubSW32kgKGhpiQUkHHWpIGiHqOP7UgntlrHs8OLbIzEi4vAOvr+rn+5Rxkj3NtF5LchxDUKgU24SOK001/rne3wY1429KiSFNpdWiiFLTy4n0xZTtYx58Nu5S0mL2eBrQJ/aa9BTFwjjkBeQ8/vxVUSrj8Rr/unbdpvdlKyGyVJ/1vJ8e1DgJYuEmzz34a1lLjKinwrno+DNtq9vJ/LVtuRm/oBHSoxDl+30G+y5FxeB5vfxwSLch1WaOb6T/g0mLSbabCeRRZddwOOtEFwE/PCJ7L3B6TADTEhKCFnklQrrXB1v3Y0ixvF2MVux/wCozp7Yv3dm5KRbGVLRUFSyaJQfU5IQsD63zoSMDn0o0ms+u/Vxg0++4t3uNmgouVtQXFoVxUhJJHHvXOHae+hc4jbc1ri4qhWnqVDw/XOeHb7jdIa257qQhwUUlKdB+uTbd7eS7ZO+MhPtSWx1bpxV+HbEx9wzGyjzz+tt8ocMPNLjU1KremiUoSBoPDBrZblGi7jujqCaLePfvm+VcphtzrUZJDwSQAoUofXAjcLpfUTHosKC6uQFHktOtfXAonfePBAI9cUiSKTqrBTilrd1/akkto146n0xXt8gXEqEcVKcSfzKQLX5EkrblrV9alf2xy2G7DiIWHXKGn3da4aofVj855/ZuSzyY6gVLjbtWlhBjIU44rohPUnNcFqROZQmSy42vzvNIU7Wij29Plk/blsYTLVyQptS0hRUO1RoBj1JcWxZ32Y7DYckJKU+WjkSexqBr+PTCNiRIn6xjBPxuXXqSc3tcblLegPwojKI64ywh0hQAXUAigp1FdcYrDfFQoTTMptSCB1I0P44KbO9uKTdWw+y6BUl1a00BX0qPHQDDFbrW5MtS2paAWigJSlIpxPiMUe468aYR8H48Vjp7Z12JUZzZW5JkKa0UrKSVaU8c77Ts7MeCpMSO18Qkcwzy6k1IrTxpguu8qTad0CBNWT5ToFf5JPQ4eNmsRp0FfMAF1HBahoVCnjhEOiY1WNTkNyPS+390bDrjxdjFvM4QkzQuNIboviy6eJURqP+gPXPk35+JuRFo/LVeXQjzSsV9DTwOa48mLBheY7LbdbjkoSpAJUkA0FT1r49s57JeItwJlONoSpR0JIUafMf4zywIhOfP+rkkqLwwzm6ZsRpSVkpSVLGvjixIhQ7Qh1SUJHIH6u+X7xJaDciclKm0NAg1FCqn7hgy919yoiQyhk1Kk6U9cR7Go0m2I4vDef+19ozj5Td/wCmh/csdqNeXyJinlvOEpFftFcaNvSGwhrhQ+FNcQo9jvV2eckohuEr0TzITp+Jxhs+3b5bVsOyIshtDa+VUfUniaVrxrk32YUMQQuCR+XpUJmXsWUYzbsBMZ2Q2/Qc0JA07U/+OOVhfTPDhjuGgQpsJWgiih3PpiLZXGFxktpUCpsAKAOuuuV03pEGY02t0NrWKJBV19cUbUbO2AMkXFz1fFKlss0SjR4t+YEAGmgqO/8AfGN+K3BQK0JKQev+MGe27w6IyfipAdfT9ykigP4Zcud+IgLekEpZaTyqeqqa0A64neQLlCuW+HpTIl7ZwaK/feClF1t89v7l1QqnWo1GcW0N8yYbQYKStKhpr/TJu7Lu7ue4MlJQlpo017V6/wBBTF/ckRu2oQ/FWCOQqhXQnJVqQ5gj15fq5/T7VS4yxINKO5BI3DZXT8WtiRxStDLaikrSDqDrn2z7iLLDLEuWNaUoe47U+eI1nuN+chpV+XOlKhxDi1BNfAa5k3FKmqcKHFsJeR9yELKuNfGg1P8AbKpA5B1iRj7c0n5L4DEcUhb336pwtW+M+kMuJAdIGoOlSNelOgxRd3A3cLkiQ+lS0FSgjvxoOv8AjBzNcfS5Vwkk/u7Y4bSBmyGmwD5LSNRTw6fieuGD22LXTsefvbGchWTxmkSypPNKwBqa07nCBaW/NZ5KTT074o2SFR5LhBOlMINoZCgKHpkYnUl/w0aM5vlS1MyYdJDbykKX0/6+eb7nd1lbK5cNmQpro4kkEZ3+IDtxW0Gh5LIqFd6+Axsslpjy2w28hNFdK5JdidYyJJRekdjxZULeDMVgON8C8pQAZ51UKjUnTpkree47vKYbHLy4a9F8K1PoT4YS5GwI4Ql5qKBUVrx6UxI9wIbUFlUVI0Kf0OBa0us86lE5+96xZRxxVFp9LkIJYc4KGM+wIbMqX8bdFJcbbXxaQvoSBqaYhxmXA4hLRqpZCQPnhNjQvhraWI//AKNNkV7jTU/jjL3DCJ0U/V8fT1pnt0H8nYjIW0bjdm7pcUxkhxqGwT5amqgKVSla+GKu5IPwzzaGlh3zBVJTrXOWNOQ2y062KIP08Qevrke5KdSW1IJKSVAFJoR3pldaAREKnAFZTy9lJbnNizUOlB8xBBB09cs7RvPwgKQAp0H7SaVHpnzRQLbL+KB4AfTyNSD88XZLaUvJcjrrroRjQqJlKMKlmQDkG+jtnXaPPhhZ4tr/AI1xugyQl0BKxnmGy7geipHFZBGvWmNid/OMxh5YWp/oADkc3NGYtiNbVUHkG//Z"};
+  const NAMES = ["the dog", "the cat", "the bus", "the lake", "the apples"];
+  const SHORT = ["dog", "cat", "bus", "lake", "apples"];
+  const ZERO = DOTS.map(r => r.map(() => 0));
+  const EPS = 1e-9;
+  const st = { mode: "rows", tauIdx: 20, b: 0, sel: [1, 3], scores: "fig9", edits: {}, bslider: false };
+  const RESET = JSON.stringify(st);
+
+  const baseDots = () => (st.scores === "zero" ? ZERO : DOTS);
+  function dots() {
+    const D = baseDots().map(r => r.slice());
+    for (const k in st.edits) { const [m, n] = k.split(",").map(Number); D[m][n] = st.edits[k]; }
+    return D;
+  }
+  const invTau = () => INV_TAU_STEPS[st.tauIdx];
+  const edited = () => Object.keys(st.edits).length > 0;
+  const bShown = () => st.mode === "sigmoid" || st.bslider || st.b !== 0;
+  const vecH = (letter, i) => "<b>" + letter + "</b><sub>" + i + "</sub>";
+  const sub = (s, i) => s + "<sub>" + i + "</sub>";
+
+  const cells = { D: [], P: [], limg: [], ltxt: [] };
+  (function build() {
+    const D = $("table-D"), P = $("table-P");
+    let h = '<tr><th class="corner" scope="col">dot products<small><b>u</b><sub><i>m</i></sub><sup>⊤</sup><b>t</b><sub><i>n</i></sub></small></th>';
+    for (let n = 0; n < B; n++) h += '<th class="ch" scope="col"><span class="cap">' + CAPTIONS[n] + '</span><span class="vec">' + vecH("t", n) + "</span></th>";
+    D.tHead.innerHTML = h + "</tr>";
+    let ph = "<tr>";
+    for (let n = 0; n < B; n++) ph += '<th scope="col"><span class="ltxtv" data-n="' + n + '"></span><span class="vec">' + vecH("t", n) + "</span></th>";
+    P.tHead.innerHTML = ph + '<th class="losshead" scope="col"><span id="table-footlabel">← <i>ℓ</i><sub><i>n</i></sub><sup>txt</sup></span><span id="table-losshead"><i>ℓ</i><sub><i>m</i></sub><sup>img</sup></span></th></tr>';
+    P.tHead.querySelectorAll(".ltxtv").forEach(sp => cells.ltxt.push(sp));
+    for (let m = 0; m < B; m++) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = '<th class="rl" scope="row"><img src="' + THUMBS[IMAGES[m]] + '" alt="photograph of ' + SHORT[m] + '"><span class="vec">' + vecH("u", m) + "</span></th>";
+      const row = [];
+      for (let n = 0; n < B; n++) { const td = document.createElement("td"); td.dataset.m = m; td.dataset.n = n; if (m === n) td.classList.add("diag"); tr.appendChild(td); row.push(td); }
+      D.tBodies[0].appendChild(tr); cells.D.push(row);
+      const pr = document.createElement("tr");
+      const prow = [];
+      for (let n = 0; n < B; n++) { const td = document.createElement("td"); td.dataset.m = m; td.dataset.n = n; if (m === n) td.classList.add("diag"); pr.appendChild(td); prow.push(td); }
+      const l = document.createElement("td"); l.className = "loss rowloss"; l.dataset.m = m; pr.appendChild(l); cells.limg.push(l);
+      P.tBodies[0].appendChild(pr); cells.P.push(prow);
+    }
+    cells.D.forEach(r => r.forEach(td => td.addEventListener("click", () => select(+td.dataset.m, +td.dataset.n))));
+    cells.P.forEach(r => r.forEach(td => td.addEventListener("click", () => select(+td.dataset.m, +td.dataset.n))));
+    const marks = [[0, "1: no temperature", "left"], [10, "10: SigLIP's start", "center"], [20, "100: CLIP's learned", "right"]];
+    $("table-ticks").innerHTML = marks.map(([i, t, a]) => {
+      const pct = i / 20 * 100;
+      const pos = a === "left" ? "left:0" : a === "right" ? "right:0" : "left:" + pct + "%;transform:translateX(-50%)";
+      return '<span style="' + pos + '">' + t + "</span>";
+    }).join("");
+  })();
+
+  const groupDelay = { dots: 0, probs: 150, losses: 300 };
+  function setCell(cell, html, group, quiet) {
+    if (cell.innerHTML === html) return;
+    cell.innerHTML = html;
+    if (quiet) return;
+    const delay = reduced ? 0 : (groupDelay[group] || 0);
+    setTimeout(() => {
+      cell.classList.add("changed");
+      clearTimeout(cell._fade);
+      cell._fade = setTimeout(() => cell.classList.remove("changed"), 500);
+    }, delay);
+  }
+  const setHtml = (id, html) => { const e = $(id); if (e.innerHTML !== html) e.innerHTML = html; };
+  function shade(td, v, top) {
+    const t = Math.min(Math.max(v / top, 0), 1);
+    const a = [255, 255, 255], b = [47, 75, 124];
+    const c = a.map((x, i) => Math.round(x + (b[i] - x) * t));
+    td.style.backgroundColor = "rgb(" + c.join(",") + ")";
+    td.style.color = t > 0.55 ? "#ffffff" : "var(--ink)";
+  }
+
+  function placeFrame(frame, wrap, list) {
+    const w = wrap.getBoundingClientRect();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    list.forEach(c => { const r = c.getBoundingClientRect(); x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); });
+    const p = 3;
+    frame.style.left = (x0 - w.left - p) + "px"; frame.style.top = (y0 - w.top - p) + "px";
+    frame.style.width = (x1 - x0 + 2 * p) + "px"; frame.style.height = (y1 - y0 + 2 * p) + "px";
+  }
+  function placeFrames() {
+    const [m, n] = st.sel;
+    let L, R;
+    if (st.mode === "rows") { L = cells.D[m]; R = cells.P[m].concat([cells.limg[m]]); }
+    else if (st.mode === "cols") { L = cells.D.map(r => r[n]); R = cells.P.map(r => r[n]).concat([cells.ltxt[n]]); }
+    else { L = [cells.D[m][n]]; R = [cells.P[m][n]]; }
+    placeFrame($("table-frameL"), $("table-leftwrap"), L);
+    placeFrame($("table-frameR"), $("table-rightwrap"), R);
+  }
+  function syncHeads() {
+    const h = $("table-D").tHead.rows[0].getBoundingClientRect().height;
+    document.documentElement.style.setProperty("--headh", Math.ceil(h) + "px");
+  }
+
+  function render(quiet) {
+    const D = dots(), r = tableCompute(D, invTau(), st.b), [sm, sn] = st.sel, mode = st.mode;
+    const itTxt = String(invTau());
+    document.querySelectorAll("#table-modes button").forEach(bt => bt.setAttribute("aria-pressed", bt.dataset.mode === mode ? "true" : "false"));
+    $("table-brow").classList.toggle("hiddenctl", !bShown());
+    $("table-invtau").value = String(st.tauIdx);
+    $("table-invtauval").textContent = itTxt;
+    $("table-b").value = String(st.b);
+    $("table-bval").textContent = minus(String(st.b));
+    const dv = D[sm][sn];
+    $("table-dot").value = String(dv);
+    $("table-dotval").textContent = minus(fix(dv, 2));
+    setHtml("table-sellabel", vecH("u", sm) + "<sup>⊤</sup>" + vecH("t", sn) + " (" + SHORT[sm] + ", " + SHORT[sn] + ")");
+    $("table-dot").setAttribute("aria-label", "dot product of photograph " + sm + " and caption " + sn);
+    for (let m = 0; m < B; m++) for (let n = 0; n < B; n++) {
+      const td = cells.D[m][n];
+      setCell(td, minus(fix(D[m][n], 2)), "dots", quiet);
+      shade(td, D[m][n], 0.4);
+      td.classList.toggle("sel", m === sm && n === sn);
+    }
+    const Pm = mode === "rows" ? r.rows : mode === "cols" ? r.cols : r.sig;
+    for (let m = 0; m < B; m++) for (let n = 0; n < B; n++) {
+      const td = cells.P[m][n];
+      setCell(td, fix(Pm[m][n], 3), "probs", quiet);
+      shade(td, Pm[m][n], 1);
+    }
+    for (let m = 0; m < B; m++) { setCell(cells.limg[m], lossHtml(r.lossImg[m]), "losses", quiet || mode !== "rows"); cells.limg[m].classList.toggle("hiddenctl", mode !== "rows"); }
+    for (let n = 0; n < B; n++) { setCell(cells.ltxt[n], lossHtml(r.lossTxt[n], true), "losses", quiet || mode !== "cols"); cells.ltxt[n].classList.toggle("hiddenctl", mode !== "cols"); }
+    $("table-losshead").classList.toggle("hiddenctl", mode !== "rows");
+    $("table-footlabel").classList.toggle("hiddenctl", mode !== "cols");
+    const Sdef = "<i>S</i><sub><i>mn</i></sub> = " + vecH("u", "<i>m</i>") + "<sup>⊤</sup>" + vecH("t", "<i>n</i>") + "/<i>τ</i>";
+    setHtml("table-ptitle", mode === "rows" ? "softmax along each row of <b>S</b>, with " + Sdef
+      : mode === "cols" ? "softmax down each column of <b>S</b>, with " + Sdef
+      : "sigmoid(<i>S</i><sub><i>mn</i></sub> + <i>b</i>): the probability of yes");
+    let cap = edited() ? "Edited by hand to isolate one number's effect."
+      : st.scores === "zero" ? "All zero, chosen by hand."
+      : "CLIP's dot products, as in Figure 10.";
+    if (mode === "sigmoid") cap = cap.replace(/\.$/, ";") + " <i>b</i> and <i>τ</i> set by hand.";
+    setHtml("table-caption", cap);
+    const S2 = v => minus(fix(v, 2));
+    const bTerm = (st.b < 0 ? " − " : " + ") + Math.abs(st.b);
+    let line;
+    if (mode === "rows" || mode === "cols") {
+      const isRow = mode === "rows", k = isRow ? sm : sn;
+      const vec = isRow ? r.S[k] : columnOf(r.S, k), zvec = isRow ? r.Z[k] : columnOf(r.Z, k);
+      const idx = isRow ? sub("<i>S</i>", k + "<i>n</i>") : sub("<i>S</i>", "<i>m</i>" + k);
+      const who = isRow ? "The photograph of " + NAMES[k] + ", row " + k : "The caption “" + CAPTIONS[k] + "”, column " + k;
+      const loss = isRow ? "<i>ℓ</i><sub>" + k + "</sub><sup>img</sup>" : "<i>ℓ</i><sub>" + k + "</sub><sup>txt</sup>";
+      const lv = isRow ? r.lossImg[k] : r.lossTxt[k];
+      line = who + ": " + idx + " = " + itTxt + " × " + (isRow ? vecH("u", k) + "<sup>⊤</sup>" + vecH("t", "<i>n</i>") : vecH("u", "<i>m</i>") + "<sup>⊤</sup>" + vecH("t", k)) + " = " + vec.map(S2).join(", ");
+      if (bShown() && st.b !== 0) line += "; with <i>b</i>, " + idx + bTerm + " = " + zvec.map(S2).join(", ") + ", and e<sup><i>b</i></sup> cancels between the top and the bottom of the softmax";
+      else if (bShown()) line += ". Adding <i>b</i> to every score would multiply the top and the bottom of the softmax by e<sup><i>b</i></sup>, so it would cancel";
+      line += ". " + loss + " = −log <i>p</i><sub>" + k + k + "</sub> " + (Number(floss(lv)) === lv ? "=" : "≈") + " " + lossHtml(lv) + ".";
+    } else {
+      const yes = sm === sn, x = r.Z[sm][sn], q = r.sig[sm][sn], t = r.sigTerm[sm][sn];
+      const ij = sm + "" + sn;
+      line = "The photograph of " + NAMES[sm] + " against the caption “" + CAPTIONS[sn] + "”, entry (" + sm + ", " + sn + "), answer " + (yes ? "yes" : "no") + ": "
+        + "<i>S</i><sub>" + ij + "</sub> + <i>b</i> = " + S2(r.S[sm][sn]) + bTerm + " = " + S2(x) + ", sigmoid ≈ " + fix(q, 3) + ", so <i>ℓ</i><sub>" + ij + "</sub><sup>sig</sup> = "
+        + (yes ? "−log sigmoid(" : "−log(1 − sigmoid(") + "<i>S</i><sub>" + ij + "</sub> + <i>b</i>)" + (yes ? "" : ")") + " ≈ " + lossHtml(t) + ". "
+        + "The line: yes when <i>S</i><sub><i>mn</i></sub> + <i>b</i> &gt; 0, that is when " + vecH("u", "<i>m</i>") + "<sup>⊤</sup>" + vecH("t", "<i>n</i>") + " &gt; −<i>bτ</i> = " + S2(-st.b / r.invTau) + ".";
+    }
+    setHtml("table-line", line);
+    const rv = (id, html) => '<span class="rv" id="' + id + '">' + html + "</span>";
+    const want = mode === "sigmoid"
+      ? "batch loss = (1/<i>B</i>) Σ<sub><i>m</i>,<i>n</i></sub> <i>ℓ</i><sub><i>mn</i></sub><sup>sig</sup> ≈ " + rv("table-rv-total", lossHtml(r.sigTotal))
+        + "<br>" + B + " yes entries: " + rv("table-rv-yes", lossHtml(r.sigYes))
+        + " · " + (B * (B - 1)) + " no entries: " + rv("table-rv-no", lossHtml(r.sigNo)) + " " + rv("table-rv-share", "(" + share(r.sigNo, r.sigTotal) + ")")
+      : "<i>ℒ</i><sub>CLIP</sub> = ½ · mean <i>ℓ</i><sup>img</sup> + ½ · mean <i>ℓ</i><sup>txt</sup> ≈ " + rv("table-rv-L", lossHtml(r.L))
+        + "<br>log <i>B</i> = log 5 ≈ 1.609, the loss of a uniform guess";
+    updateReadout(want, quiet);
+    placeFrames();
+    return r;
+  }
+  function share(part, total) {
+    const p = part / total * 100;
+    if (p < 0.05) return "under 0.1%";
+    return fix(p, 1) + "%";
+  }
+  let readoutForm = "";
+  function updateReadout(html, quiet) {
+    const el = $("table-readout");
+    const form = html.replace(/<span class="rv" id="([^"]+)">.*?<\/span>/g, "[$1]");
+    if (form !== readoutForm) { el.innerHTML = html; readoutForm = form; return; }
+    const re = /<span class="rv" id="([^"]+)">(.*?)<\/span>/g;
+    let m;
+    while ((m = re.exec(html))) setCell($(m[1]), m[2], "losses", quiet);
+  }
+
+  function finish(quiet) { render(quiet); writeUrl(); announce(); }
+  function select(m, n) { st.sel = [m, n]; finish(); }
+  let bTouched = false;
+  function autoB() {
+    const D = dots();
+    let lo = Infinity, hi = -Infinity;
+    for (let m = 0; m < B; m++) for (let n = 0; n < B; n++) { if (m === n) lo = Math.min(lo, D[m][n]); else hi = Math.max(hi, D[m][n]); }
+    if (!(lo > hi)) return 0;
+    return Math.min(10, Math.max(-40, -Math.round((lo + hi) / 2 * invTau())));
+  }
+  function setMode(mode) {
+    if (st.mode === mode) return;
+    st.mode = mode;
+    if (mode === "sigmoid" && !bTouched && st.b === 0) { st.b = autoB(); bTouched = true; }
+    finish(true);
+  }
+  document.querySelectorAll("#table-modes button").forEach(bt => bt.addEventListener("click", () => setMode(bt.dataset.mode)));
+  $("table-reset").addEventListener("click", () => {
+    const sameMode = st.mode === JSON.parse(RESET).mode;
+    Object.assign(st, JSON.parse(RESET));
+    bTouched = false;
+    finish(!sameMode);
+  });
+  $("table-preset-fig9").addEventListener("click", () => { st.scores = "fig9"; st.edits = {}; finish(); });
+  $("table-preset-zero").addEventListener("click", () => { st.scores = "zero"; st.edits = {}; finish(); });
+  $("table-preset-clip").addEventListener("click", () => { st.tauIdx = 20; st.b = 0; bTouched = true; finish(); });
+  $("table-preset-siglip").addEventListener("click", () => { st.tauIdx = 10; st.b = -10; bTouched = true; finish(); });
+  $("table-invtau").addEventListener("input", () => { const i = Number($("table-invtau").value); if (i !== st.tauIdx) { st.tauIdx = i; render(); } });
+  $("table-invtau").addEventListener("change", () => { writeUrl(); announce(); });
+  $("table-b").addEventListener("input", () => { const v = Number($("table-b").value); bTouched = true; if (v !== st.b) { st.b = v; render(); } });
+  $("table-b").addEventListener("change", () => { writeUrl(); announce(); });
+  $("table-dot").addEventListener("input", () => {
+    const v = Number(Number($("table-dot").value).toFixed(2)), [m, n] = st.sel;
+    if (Math.abs(dots()[m][n] - v) > EPS) {
+      if (Math.abs(baseDots()[m][n] - v) < EPS) delete st.edits[m + "," + n]; else st.edits[m + "," + n] = v;
+      render();
+    }
+  });
+  $("table-dot").addEventListener("change", () => { writeUrl(); announce(); });
+  $("table-D").addEventListener("keydown", ev => {
+    const d = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[ev.key];
+    if (!d || ev.target !== $("table-D")) return;
+    ev.preventDefault();
+    select(Math.min(B - 1, Math.max(0, st.sel[0] + d[0])), Math.min(B - 1, Math.max(0, st.sel[1] + d[1])));
+  });
+  window.addEventListener("resize", () => { syncHeads(); placeFrames(); });
+
+  const pre = "table.";
+  function writeUrl() {
+    try {
+      const u = new URL(window.location.href);
+      const mine = Object.create(null);
+      mine[pre + "mode"] = st.mode;
+      mine[pre + "invtau"] = String(invTau());
+      mine[pre + "b"] = String(st.b);
+      mine[pre + "cell"] = st.sel[0] + "," + st.sel[1];
+      mine[pre + "scores"] = st.scores;
+      const ed = Object.keys(st.edits).sort().map(k => k + "," + fix(st.edits[k], 2)).join(";");
+      if (ed) mine[pre + "edits"] = ed;
+      if (st.bslider) mine[pre + "bslider"] = "on";
+      const drop = [pre + "edits", pre + "bslider"];
+      const parts = [];
+      u.searchParams.forEach((v, k) => { if (!(k in mine) && drop.indexOf(k) < 0) parts.push(keepReadable(k) + "=" + keepReadable(v)); });
+      for (const k in mine) parts.push(k + "=" + mine[k]);
+      u.search = "?" + parts.join("&");
+      if (!u.hash) u.hash = "#table";
+      history.replaceState(null, "", u.toString());
+    } catch (e) {  }
+  }
+  function readUrl() {
+    let p;
+    try { p = new URL(window.location.href).searchParams; } catch (e) { return; }
+    const mode = p.get(pre + "mode"); if (mode === "rows" || mode === "cols" || mode === "sigmoid") st.mode = mode;
+    const it = p.get(pre + "invtau"); if (it !== null && /^\d+(\.\d+)?$/.test(it)) { const i = INV_TAU_STEPS.indexOf(Number(it)); if (i >= 0) st.tauIdx = i; }
+    const b = p.get(pre + "b"); if (b !== null && /^-?\d+$/.test(b) && Number(b) >= -40 && Number(b) <= 10) st.b = Number(b);
+    const cell = /^([0-4]),([0-4])$/.exec(p.get(pre + "cell") || ""); if (cell) st.sel = [Number(cell[1]), Number(cell[2])];
+    const sc = p.get(pre + "scores"); if (sc === "fig9" || sc === "zero") st.scores = sc;
+    const ed = p.get(pre + "edits");
+    if (ed) {
+      const items = ed.split(";").map(s => /^([0-4]),([0-4]),(-?\d+(?:\.\d+)?)$/.exec(s));
+      if (items.every(Boolean)) {
+        const edits = {};
+        items.forEach(x => { const v = Number(Number(x[3]).toFixed(2)); if (v >= -1 && v <= 1) edits[x[1] + "," + x[2]] = v; });
+        st.edits = edits;
+      }
+    }
+    if (p.get(pre + "bslider") === "on") st.bslider = true;
+  }
+  function announce() {
+    const r = tableCompute(dots(), invTau(), st.b), [m, n] = st.sel;
+    const name = st.mode === "rows" ? "Softmax along each row" : st.mode === "cols" ? "Softmax down each column" : "Sigmoid for every entry";
+    let t = name + ", 1/τ = " + invTau() + (bShown() ? ", b = " + st.b : "") + ". Selected dot product, row " + m + ", column " + n + ": " + fix(dots()[m][n], 2) + ". ";
+    if (st.mode === "rows") t += "Row " + m + " probabilities " + r.rows[m].map(v => fix(v, 3)).join(", ") + "; loss " + floss(r.lossImg[m]) + ".";
+    else if (st.mode === "cols") t += "Column " + n + " probabilities " + r.cols.map(row => fix(row[n], 3)).join(", ") + "; loss " + floss(r.lossTxt[n]) + ".";
+    else t += "Probability of yes " + fix(r.sig[m][n], 3) + "; batch loss " + floss(r.sigTotal) + ".";
+    $("table-live").textContent = t;
+  }
+
+  readUrl();
+  syncHeads();
+  render(true);
+  syncHeads(); placeFrames();
+  writeUrl();
+  announce();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { syncHeads(); placeFrames(); });
+})();
+</script>
+</body>
+</html>

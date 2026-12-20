@@ -214,7 +214,7 @@
       <text x="480" y="164" text-anchor="start">Decoder</text>
       <text class="sub" x="796" y="164" text-anchor="end">× N layers</text>
     </g>
-    <!-- Data moves upward. Each sublayer is added to its own input and normalized. -->
+
     <g class="flow" marker-end="url(#arch-arrow)">
       <path d="M194 664 V627"/><path d="M194 595 V566"/><path d="M194 492 V478"/><path d="M194 438 V424"/><path d="M194 374 V360"/>
       <path d="M638 664 V627"/><path d="M638 595 V566"/><path d="M638 492 V478"/><path d="M638 438 V424"/>
@@ -275,6 +275,7 @@
 </figure>
 <div class="credit">
 <p><a href="https://arxiv.org/abs/1706.03762">Vaswani et al. (2017)</a></p>
+<p><a href="https://poloclub.github.io/transformer-explainer/" class="explainer-link default-only">Transformer Explainer · GPT-2 (decoder-only) ↗</a></p>
 </div>
 <div class="notes">
 <p></p>
@@ -295,8 +296,13 @@
 </section>
 <section id="S11" class="level2" data-t="825" data-unit="Tokenization">
 <h2 data-t="825" data-unit="Tokenization">How much text should a token represent?</h2>
-<p>Consider the word <strong>robots</strong>.</p>
+<p>Consider the word <strong>locking</strong>.</p>
 <table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
 <thead>
 <tr>
 <th style="text-align: left;">Unit</th>
@@ -307,30 +313,30 @@
 <tbody>
 <tr>
 <td style="text-align: left;">Character</td>
-<td style="text-align: left;">r · o · b · o · t · s</td>
+<td style="text-align: left;">l · o · c · k · i · n · g</td>
 <td style="text-align: left;">Small alphabet, long sequences</td>
 </tr>
 <tr>
 <td style="text-align: left;">Word</td>
-<td style="text-align: left;">robots</td>
+<td style="text-align: left;">locking</td>
 <td style="text-align: left;">Short sequences, many rare words</td>
 </tr>
 <tr>
 <td style="text-align: left;">Subword</td>
-<td style="text-align: left;">robot · s</td>
-<td style="text-align: left;">A common stem can appear in many words</td>
+<td style="text-align: left;">lock · ing</td>
+<td style="text-align: left;">The same pieces can appear in other words</td>
 </tr>
 </tbody>
 </table>
 <blockquote>
-<p>Can a corpus tell us which groups of characters are worth keeping together?</p>
+<p>If we have seen <strong>locking</strong> and <strong>unlock</strong>, how could we encode <strong>unlocking</strong>?</p>
 </blockquote>
 <div class="notes">
 <p></p>
 </div>
 </section>
-<section id="S12" class="level2" data-t="912" data-unit="Tokenization" data-demo="bpe#learn" data-label="Count pairs">
-<h2 data-t="912" data-unit="Tokenization" data-demo="bpe#learn" data-label="Count pairs">Byte-pair encoding learns a vocabulary and merge rules</h2>
+<section id="S12" class="level2" data-t="912" data-unit="Tokenization" data-demo="bpe#english" data-label="English BPE">
+<h2 data-t="912" data-unit="Tokenization" data-demo="bpe#english" data-label="English BPE">Byte-pair encoding learns a vocabulary and merge rules</h2>
 <p><strong>TrainBPE</strong><span class="math inline">(C,k)</span> learns up to <span class="math inline">k</span> merges from a sequence of characters <span class="math inline">C</span>.</p>
 <div class="algorithm">
 <ul>
@@ -356,54 +362,45 @@
 <p></p>
 </div>
 </section>
-<section id="S13" class="level2" data-t="992" data-unit="Tokenization" data-demo="bpe#example" data-label="Try seven merges">
-<h2 data-t="992" data-unit="Tokenization" data-demo="bpe#example" data-label="Try seven merges">How many tokens do seven BPE merges save?</h2>
+<section id="S13" class="level2" data-t="992" data-unit="Tokenization" data-demo="bpe#turkish" data-label="Turkish BPE">
+<h2 data-t="992" data-unit="Tokenization" data-demo="bpe#turkish" data-label="Turkish BPE">Can BPE discover Turkish suffixes?</h2>
 <div class="example">
-<p>The robots melted the robot's unbearably cheesy fondue</p>
+<p>ev eve evim evden iş işim işler elden eller</p>
 </div>
+<p>Seven merges add <strong>ev</strong>, <strong>iş</strong>, <strong>im</strong>, <strong>de</strong>, <strong>den</strong>, <strong>le</strong>, <strong>ler</strong> in order. The training text shrinks from <strong>43 to 26 tokens</strong>.</p>
 <table>
 <thead>
 <tr>
-<th style="text-align: left;">Rule</th>
-<th style="text-align: left;">New token</th>
-<th style="text-align: right;">Replacements</th>
-<th style="text-align: right;">Tokens left</th>
+<th style="text-align: left;">Unseen word</th>
+<th style="text-align: center;">Stem</th>
+<th style="text-align: center;">Plural</th>
+<th style="text-align: center;">“my”</th>
+<th style="text-align: center;">“from”</th>
+<th style="text-align: left;">Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;">Start</td>
-<td style="text-align: left;">One per character</td>
-<td style="text-align: right;">—</td>
-<td style="text-align: right;"><strong>54</strong></td>
+<td style="text-align: left;">evlerimden</td>
+<td style="text-align: center;">ev</td>
+<td style="text-align: center;">ler</td>
+<td style="text-align: center;">im</td>
+<td style="text-align: center;">den</td>
+<td style="text-align: left;">from my houses</td>
 </tr>
 <tr>
-<td style="text-align: left;">1</td>
-<td style="text-align: left;">h + e → he</td>
-<td style="text-align: right;">3</td>
-<td style="text-align: right;">51</td>
-</tr>
-<tr>
-<td style="text-align: left;">2</td>
-<td style="text-align: left;">r + o → ro</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">49</td>
-</tr>
-<tr>
-<td style="text-align: left;">3–5</td>
-<td style="text-align: left;">rob → robo → robot</td>
-<td style="text-align: right;">2 each</td>
-<td style="text-align: right;"><strong>43</strong></td>
-</tr>
-<tr>
-<td style="text-align: left;">6–7</td>
-<td style="text-align: left;">The, robots</td>
-<td style="text-align: right;">1 each</td>
-<td style="text-align: right;"><strong>41</strong></td>
+<td style="text-align: left;">işlerimden</td>
+<td style="text-align: center;">iş</td>
+<td style="text-align: center;">ler</td>
+<td style="text-align: center;">im</td>
+<td style="text-align: center;">den</td>
+<td style="text-align: left;">from my jobs</td>
 </tr>
 </tbody>
 </table>
-<p>Keep case and spaces. After five merges, every remaining eligible pair occurs just once.</p>
+<blockquote>
+<p>How will the same rules split <strong>deve</strong> (camel) and <strong>diş</strong> (tooth)?</p>
+</blockquote>
 <div class="notes">
 <p></p>
 </div>
@@ -517,7 +514,7 @@ How much does accuracy improve when we put more examples in the prompt?</p>
 <figure>
   <img src="assets/chinchilla-fig2.png" alt="Training loss, optimal model size and optimal token count versus compute. Blue GPT-1, GPT-2 and GPT-3 points overlay the model size and token panels.">
   <svg viewBox="0 0 4096 1080" aria-hidden="true">
-    <!-- Approximate ETH markers. Both x axes use 6ND. See the S17 tick calibration in README.md. -->
+
     <g id="gpt" font-family="Arial, Helvetica, sans-serif" font-size="64" font-weight="bold" text-anchor="middle" fill="#133e85" stroke="white" stroke-width="14" stroke-linejoin="round" paint-order="stroke fill">
     <g id="parameters">
       <g id="GPT-1-N" transform="translate(1652.25 794.19)">
@@ -571,6 +568,9 @@ How much does accuracy improve when we put more examples in the prompt?</p>
 <img src="assets/extrapolation.png" alt="Illustrative equal-compute curves and a comparison of model size with training tokens." />
 <figcaption aria-hidden="true">Illustrative equal-compute curves and a comparison of model size with training tokens.</figcaption>
 </figure>
+<div class="fit-key default-only">
+<p><strong>The green curve</strong> shows the fitted trend through the compute‑optimal points (blue dots).</p>
+</div>
 <p>More training on a <strong>smaller model</strong> can lower the cost per prediction.</p>
 <div class="credit">
 <p><a href="https://arxiv.org/abs/2203.15556">Hoffmann et al. (2022)</a> · <a href="https://arxiv.org/abs/2401.00448">Sardana et al. (2024)</a> · Lecture illustration</p>
@@ -626,9 +626,10 @@ How much does accuracy improve when we put more examples in the prompt?</p>
 +
 \underbrace{\quad\log\frac{e^{s_{ii}/\tau}}{\sum_{j=1}^N e^{s_{ji}/\tau}}\quad}_{\small\color{#164d91}\text{Text}\,\to\,\text{image (column)}}
 \Biggr]</span></p>
-<p>CLIP learns the temperature <span class="math inline">\tau</span>. A smaller <span class="math inline">\tau</span> makes each softmax distribution sharper.</p>
+<p>CLIP learns the temperature <span class="math inline">\tau</span>. Lowering <span class="math inline">\tau</span> (raising <span class="math inline">1/\tau</span>) sharpens both softmax distributions.</p>
 <div class="credit">
 <p><a href="https://arxiv.org/pdf/2103.00020#page=2">Radford et al. (2021), Fig. 1</a></p>
+<p><a href="companions/demos/6a/table_6.html?table.mode=rows&amp;table.invtau=10&amp;table.cell=1,1#table" class="explainer-link default-only">Demo · Similarity matrix and temperature ↗</a></p>
 </div>
 <div class="notes">
 <p></p>
@@ -646,7 +647,7 @@ How much does accuracy improve when we put more examples in the prompt?</p>
         <path d="M0 0 L5 2.5 L0 5 Z" fill="#465c76"/>
       </marker>
     </defs>
-    <!-- The two branches point to separate spans of the same sequence. -->
+
     <g fill="none" stroke="#465c76" stroke-width="4" marker-end="url(#llava-arrow)">
       <path d="M187 66 H242"/>
       <path d="M468 66 H522"/>
@@ -715,13 +716,17 @@ How much does accuracy improve when we put more examples in the prompt?</p>
 <section id="S23" class="level2 side" data-t="2020" data-unit="Vision and language">
 <h2 class="side" data-t="2020" data-unit="Vision and language">Flamingo reads visual features through cross-attention</h2>
 <p>A <strong>Perceiver Resampler</strong> converts visual features into a fixed number of vectors per image or video.</p>
-<p>At selected layers, text queries attend to visual keys and values through a gated branch.</p>
+<p>At selected layers, <span class="math inline">x</span> supplies a text query and <span class="math inline">v</span> supplies visual keys and values.</p>
 <p><span class="math display">x&#39;=x+\tanh(\alpha)\,\mathrm{CrossAttn}(x,v)</span></p>
 <p>The gate starts at <span class="math inline">\alpha=0</span>. What does the language model see at initialization?</p>
 <figure>
 <img src="assets/flamingo.png" alt="A frozen language model reads the resampled visual features at gated cross-attention layers." />
 <figcaption aria-hidden="true">A frozen language model reads the resampled visual features at gated cross-attention layers.</figcaption>
 </figure>
+<div class="attention-paths default-only">
+<p><strong>LLaVA-1.5</strong> <span class="sequence"><span class="visual">Image tokens</span> <span class="text">Text tokens</span></span> <span class="arrow">→</span> <span class="operation">Causal self-attention</span></p>
+<p><strong>Flamingo</strong> <span class="visual">Visual memory (K, V)</span> <span class="arrow">→</span> <span class="operation">Gated cross-attention</span> <span class="arrow">←</span> <span class="text">Text states (Q)</span></p>
+</div>
 <div class="credit">
 <p><a href="https://arxiv.org/abs/2204.14198">Alayrac et al. (2022)</a></p>
 </div>

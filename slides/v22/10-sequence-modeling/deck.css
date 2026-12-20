@@ -89,7 +89,7 @@ table { width: 100%; border-collapse: collapse; font-size: 1.88cqw; line-height:
 th, td { padding: .97cqw 1.1cqw; border-bottom: .1cqw solid var(--line) }
 th { background: #e9f0f8; color: #163f77; font-weight: 650 }
 tbody tr:nth-child(even) { background: #f8fafd }
-/* Use the classroom widths below in place of Pandoc's equal columns. */
+
 col { width: auto !important }
 td:first-child { font-weight: 600 }
 #S25 th:first-child, #S31 th:first-child { width: 19% }
@@ -108,7 +108,7 @@ td:first-child { font-weight: 600 }
 #S15 th:nth-child(2) { width: 19% }
 #S35 th:first-child { width: 40% }
 figure { position: relative; flex: 1; min-height: 0 }
-/* Scale the chart annotations and the LLaVA diagram with their figures. */
+
 figure :is(img,video), figure > svg {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
 }
@@ -125,12 +125,13 @@ footer {
 }
 footer span { font-variant-numeric: tabular-nums; white-space: nowrap }
 footer a { color: inherit }
-footer .demo-link {
+footer .credit:has(.explainer-link) { flex: 1; display: flex; align-items: baseline; justify-content: space-between }
+footer .demo-link, footer .explainer-link {
   margin-left: auto; padding: .16cqw .72cqw;
   border-radius: .36cqw; color: #006358; background: #e6f6f1;
   font-size: 1.28cqw; font-weight: 650; text-decoration: none; white-space: nowrap;
 }
-footer .demo-link:is(:hover,:focus-visible) { text-decoration: underline }
+footer :is(.demo-link,.explainer-link):is(:hover,:focus-visible) { text-decoration: underline }
 .resources {display: grid; grid-template-columns: auto auto; column-gap: .6em; font-size: .95rem}
 .resources a {color: #006358}
 .ribbon p { display: flex; align-items: center; justify-content: center; gap: .7cqw; padding: 1.1cqw 0 }
@@ -148,6 +149,17 @@ section.references .body { font-size: 1.97cqw; gap: 2.2cqw }
 #S07 .body, #S13 .body { gap: 1.1cqw; font-size: 1.91cqw }
 :is(#S07,#S13) :is(th,td) { padding-block: .6cqw }
 #S33 .body { font-size: 1.93cqw; gap: 1cqw }
+#S18 .body:has(.fit-key) {
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: .85cqw 2cqw; padding-block: 1cqw;
+}
+#S18 .body:has(.fit-key) > :is(p:first-child,figure) { grid-column: 1 / -1 }
+#S18 :is(.fit-key,.fit-key + p) { font-size: 1.78cqw; line-height: 1.28; text-align: center; text-wrap: balance }
+#S18 .fit-key strong { color: #006857 }
+#S18 .fit-key strong::before {
+  content: ""; display: inline-block; width: 2.25cqw; border-top: .3cqw solid currentColor;
+  margin-right: .45cqw; vertical-align: middle;
+}
 #S21 .body {
   display: grid; grid-template-columns: 1.16fr 1fr;
   grid-template-rows: minmax(0, 1fr) auto auto;
@@ -156,13 +168,32 @@ section.references .body { font-size: 1.97cqw; gap: 2.2cqw }
 #S21 .clip-batch { display: flex; flex-direction: column; gap: .6cqw; min-height: 0 }
 #S21 .body > p { grid-column: 1 / -1 }
 #S21 .body > p:has(.display) { padding-block: .65cqw }
-/* Keep both S08 captions over their diagrams and leave room for the last row. */
+#S23:has(.attention-paths) .body { padding-block: .9cqw }
+.attention-paths {
+  display: grid; gap: .55cqw; border-top: .12cqw solid var(--line); padding-top: .9cqw;
+  font-size: 1.64cqw; font-weight: 600; line-height: 1.25;
+}
+.attention-paths p {
+  display: grid; grid-template-columns: 14cqw 1fr 4.5cqw 1.1fr 4.5cqw 1fr;
+  align-items: center; text-align: center; margin: 0;
+}
+.attention-paths strong { text-align: left; color: var(--ink) }
+.attention-paths .sequence {
+  display: flex; gap: .25cqw; padding: .2cqw; border: .12cqw solid #8296ad; border-radius: .55cqw;
+  grid-column: 2 / 5;
+}
+.attention-paths .sequence > span { flex: 1 }
+.attention-paths .visual, .attention-paths .text { border-radius: .32cqw; padding: .38cqw 0 }
+.attention-paths .visual { color: var(--blue); background: #e2efff }
+.attention-paths .text { color: #5a398d; background: #efe7fc }
+.attention-paths .arrow { font-size: 2.4cqw; color: var(--muted) }
+
 #S08 .body { gap: .58cqw; padding-block: .85cqw; font-size: 1.92cqw }
 #S08 ul { display: flex; justify-content: space-between; padding: 0; list-style: none }
 #S08 li { width: 42.2%; margin: 0; text-align: center }
 #S08 blockquote { padding-block: .65cqw }
 #S10 .body { grid-template-columns: 1.2fr 1fr }
-/* S09: the three bullets, the redrawn encoder–decoder diagram and the lecture's mask picture. */
+
 #S09 .body { grid-template-columns: 26cqw 1fr; gap: 2cqw }
 #S09 .body > div { font-size: 1.84cqw }
 #S09 figure { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.4cqw }
@@ -202,7 +233,7 @@ section.references .body { font-size: 1.97cqw; gap: 2.2cqw }
 @page { size: 1280px 720px; margin: 0 }
 @media print {
   :root, body, main { display: block; height: auto; background: white; container-type: normal }
-  nav, aside, dialog, video, dialog::backdrop, .demo-link { display: none !important }
+  nav, aside, dialog, video, dialog::backdrop, .demo-link, #S21 .explainer-link { display: none !important }
   section, section.active, :fullscreen section {
     display: flex; flex-direction: column; width: 1280px; height: 720px; box-shadow: none;
     break-inside: avoid; break-after: page; print-color-adjust: exact;
