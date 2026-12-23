@@ -120,6 +120,7 @@ main { flex: 1; min-height: 0; margin: 0 24px; padding: 10px 0 12px; display: fl
 .pnode.memory .name, .pnode.memory .val { color: var(--gold); }
 .pnode.camera { justify-content: flex-start; padding-top: 4px; }
 .pnode.encoder, .pnode.mlp { align-items: center; }
+.pnode.encoder .sub { text-align: center; white-space: normal; }
 .pnode.encoder { --c: var(--blue); --f: var(--blue-fill); }
 .pnode.mlp, .pnode.out { --c: var(--indigo); --f: var(--indigo-fill); }
 .pnode.concat { --c: var(--grey); --f: var(--grey-fill); }
@@ -210,7 +211,7 @@ main { flex: 1; min-height: 0; margin: 0 24px; padding: 10px 0 12px; display: fl
   </div>
   <div class="pnode encoder" id="post-encoder">
     <span class="name">CNN encoder</span>
-    <span class="sub">toy: finds the ball</span>
+    <span class="sub">toy: outputs the ball’s position</span>
   </div>
   <div class="pnode features" id="post-features">
     <span class="name">features</span>
@@ -465,7 +466,7 @@ const D = P.data;
 // Reference geometry, in diagram pixels: [x, y, width, height]. The diagram is 1232 x 270.
 const BOX = {
   memory: [0, 4, 170, 58], prior: [690, 4, 290, 58], kl: [1000, 17, 232, 32],
-  camera: [0, 92, 170, 150], encoder: [206, 140, 128, 58], features: [370, 140, 110, 58],
+  camera: [0, 92, 170, 150], encoder: [206, 132, 128, 74], features: [370, 140, 110, 58],
   concat: [516, 140, 150, 58], mlp: [702, 140, 150, 58],
   mean: [888, 100, 140, 54], std: [888, 186, 140, 54], sample: [1064, 152, 150, 36],
   epslabel: [1070, 196, 150, 22],

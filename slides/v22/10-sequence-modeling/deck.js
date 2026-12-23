@@ -70,8 +70,7 @@ slides.forEach((slide, i) => {
 
   const body = document.createElement('div');
   body.className = 'body';
-  const recap = slide.querySelector(':scope > .recap');
-  (recap || title).after(body);
+  title.after(body);
   // On two-column slides an equation following the figure spans both columns.
   const figure = slide.querySelector('figure');
   const endNotes = slide.querySelector('.notes');
@@ -185,49 +184,71 @@ function toggleClip() {
 }
 
 const pilot = get('#S28A');
-const pilotHashes = ['S28A', 'S28A-evidence', 'S28A-result'];
+const stages = new Map([
+  [get('#S27A'), ['S27A', 'S27A-backbone', 'S27A-command']],
+  [get('#S32A'), ['S32A', 'S32A-tokens', 'S32A-chunks']],
+  [pilot, ['S28A', 'S28A-evidence', 'S28A-result']],
+  [get('#S29'), ['S29', 'S29-requery', 'S29-overlap', 'S29-column', 'S29-weights']],
+  [get('#S30'), ['S30', 'S30-execute']]
+]);
 
 function move(delta) {
   const slide = slides[current];
-  if (slide === pilot) {
-    const step = Number(slide.dataset.step) + delta;
-    if (step >= 1 && step <= 3) return show(current, step);
-  }
-  show(current + delta, delta < 0 ? 3 : 1);
+  const step = Number(slide.dataset.step) + delta;
+  if (step >= 1 && step <= stages.get(slide)?.length) return show(current, step);
+  const next = current + delta;
+  show(next, delta < 0 ? stages.get(slides[next])?.length : 1);
 }
 
-// Print the three stops in sequence without affecting the live slide or its hash.
-let printCopies = [];
+// Each printed reveal occupies its own page. Restore the live nodes afterwards.
+const printCopies = new Map();
 window.addEventListener('beforeprint', () => {
-  if (!pilot || printCopies.length) return;
-  printCopies = pilotHashes.map((id, index) => {
-    const copy = pilot.cloneNode(true);
-    copy.id = id + '-print';
-    copy.dataset.step = index + 1;
-    copy.querySelector('footer span:last-child').textContent += ' · ' + (index + 1) + ' of 3';
-    if (!index) copy.querySelector('.pilot-plot').remove();
-    else {
-      if (index === 1) copy.querySelector('#pilot-highlight').remove();
-      const svg = copy.querySelector('svg');
-      svg.removeAttribute('aria-labelledby');
-      svg.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
-    }
-    return copy;
-  });
-  pilot.replaceWith(...printCopies);
+  if (printCopies.size) return;
+  for (const [original, hashes] of stages) {
+    if (!original) continue;
+    const copies = hashes.map((id, index) => {
+      const copy = original.cloneNode(true);
+      copy.querySelector('video')?.remove();
+      copy.id = id + '-print';
+      copy.dataset.step = index + 1;
+      copy.querySelector('footer span:last-child').textContent += ' · ' + (index + 1) + ' of ' + hashes.length;
+      if (original === pilot) {
+        if (!index) copy.querySelector('.pilot-plot').remove();
+        else {
+          if (index === 1) copy.querySelector('#pilot-highlight').remove();
+          const svg = copy.querySelector('svg');
+          svg.removeAttribute('aria-labelledby');
+          svg.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+        }
+      }
+      return copy;
+    });
+    printCopies.set(original, copies);
+    original.replaceWith(...copies);
+  }
 });
 window.addEventListener('afterprint', () => {
-  if (!printCopies.length) return;
-  printCopies[0].replaceWith(pilot);
-  printCopies.slice(1).forEach(copy => copy.remove());
-  printCopies = [];
+  for (const [original, copies] of printCopies) {
+    copies[0].replaceWith(original);
+    copies.slice(1).forEach(copy => copy.remove());
+  }
+  printCopies.clear();
 });
 
 function show(i, step = 1) {
   i = Math.max(0, Math.min(slides.length - 1, i));
   const isPilot = slides[i] === pilot;
-  if (i === current && (!isPilot || Number(pilot.dataset.step) === step)) return;
-  if (isPilot) pilot.dataset.step = step;
+  const hashes = stages.get(slides[i]);
+  if (i === current && (!hashes || Number(slides[i].dataset.step) === step)) return;
+  if (hashes) {
+    slides[i].dataset.step = step;
+    if (i === current) {
+      // A reveal on the active slide keeps the current playback and notes.
+      statusLine.textContent = step + ' of ' + hashes.length;
+      history.replaceState(null, '', '#' + hashes[step-1]);
+      return;
+    }
+  }
   clearClip();
   slides[current]?.classList.remove('active');
   current = i;
@@ -235,7 +256,7 @@ function show(i, step = 1) {
   slide.classList.add('active');
   jump.value = i;
   get('#counter').textContent = (i + 1) + ' / ' + slides.length;
-  if (isPilot) statusLine.textContent = step + ' of 3';
+  if (hashes) statusLine.textContent = step + ' of ' + hashes.length;
   get('#prev').disabled = i === 0;
   get('#next').disabled = i === slides.length - 1;
   const poster = slide.querySelector('[data-video]');
@@ -245,15 +266,17 @@ function show(i, step = 1) {
     mode.textContent = 'Two keys';
   }
   if (poster) startClip(poster);
-  const hash = '#' + (isPilot ? pilotHashes[step-1] : slide.id);
+  const hash = '#' + (hashes ? hashes[step-1] : slide.id);
   if (location.hash !== hash) history.replaceState(null, '', hash);
 }
 
 function fromHash() {
   const id = location.hash.slice(1);
-  const index = pilotHashes.indexOf(id);
-  if (pilot && index >= 0) show(slides.indexOf(pilot), index + 1);
-  else show(slides.findIndex(s => s.id === id));
+  for (const [slide, hashes] of stages) {
+    const index = hashes.indexOf(id);
+    if (slide && index >= 0) return show(slides.indexOf(slide), index + 1);
+  }
+  show(slides.findIndex(s => s.id === id));
 }
 
 function toggleNotes() {

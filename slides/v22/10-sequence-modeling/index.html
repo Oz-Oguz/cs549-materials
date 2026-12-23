@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CS 549 · Lecture 10 · Sequence Modeling &amp; Transformers for Robot Learning</title>
 <link rel="stylesheet" href="katex/katex.min.css">
-<link rel="stylesheet" href="deck.css">
+<link rel="stylesheet" href="deck.css?v=8dfecb3441ed">
 <link rel="stylesheet" href="figures/figures_10.css">
 <script defer src="katex/katex.min.js"></script>
-<script defer src="deck.js?v=pilot1"></script>
+<script defer src="deck.js?v=43c836d9535c"></script>
 <script defer src="figures/figures_10.js"></script>
 </head>
 <body>
@@ -911,6 +911,91 @@ Natively multimodal
 <p></p>
 </div>
 </section>
+<section id="S27A" class="level2 vla-arch" data-step="1" data-unit="Robot actions" data-paper="https://arxiv.org/html/2406.09246v1#S3.SS1">
+<h2 class="vla-arch" data-step="1" data-unit="Robot actions" data-paper="https://arxiv.org/html/2406.09246v1#S3.SS1">OpenVLA turns an image and an instruction into an action</h2>
+<svg viewBox="0 0 1440 635" role="img" aria-label="Two vision encoders and a language prompt feed one autoregressive decoder." text-anchor="middle">
+  <g class="inputs">
+  <rect class="vision" x="55" y="10" width="720" height="65" rx="13"/>
+  <text class="vision-ink" x="415" y="51">Camera image</text>
+  <rect class="language" x="865" y="10" width="520" height="65" rx="13"/>
+  <text class="language-ink" x="1125" y="51">“Pick up the spoon”</text>
+  <path class="wire" d="M225 75 V102"/><path class="tip" d="M218 99 h14 l-7 11Z"/>
+  <path class="wire" d="M605 75 V102"/><path class="tip" d="M598 99 h14 l-7 11Z"/>
+  <rect class="vision" x="55" y="110" width="340" height="65" rx="13"/>
+  <text class="vision-ink" x="225" y="137">DINOv2</text>
+  <text class="small" x="225" y="165">Spatial features</text>
+  <rect class="vision" x="435" y="110" width="340" height="65" rx="13"/>
+  <text class="vision-ink" x="605" y="137">SigLIP</text>
+  <text class="small" x="605" y="165">Semantic features</text>
+  <path class="wire" d="M225 175 V203"/><path class="tip" d="M218 200 h14 l-7 11Z"/>
+  <path class="wire" d="M605 175 V203"/><path class="tip" d="M598 200 h14 l-7 11Z"/>
+  <rect class="vision" x="55" y="211" width="720" height="84" rx="13"/>
+  <text class="vision-ink" x="415" y="248">Concatenate features for each patch</text>
+  <text class="small" x="415" y="279">MLP projector → visual embeddings</text>
+  <path class="wire" d="M1125 75 V102"/><path class="tip" d="M1118 99 h14 l-7 11Z"/>
+  <rect class="language" x="865" y="110" width="520" height="65" rx="13"/>
+  <text class="language-ink" x="1125" y="151">Llama tokenizer</text>
+  <path class="wire" d="M1125 175 V203"/><path class="tip" d="M1118 200 h14 l-7 11Z"/>
+  <rect class="language" x="865" y="211" width="520" height="84" rx="13"/>
+  <text class="language-ink" x="1125" y="248">Embedding lookup</text>
+  <text class="small" x="1125" y="279">One vector per text token</text>
+  </g>
+  <g class="only-first">
+  <text class="prompt" x="720" y="621">How can a language model read both kinds of input?</text>
+  </g>
+  <g class="from-second">
+  <path class="wire" d="M415 295 V326"/><path class="tip" d="M408 323 h14 l-7 11Z"/>
+  <path class="wire" d="M1125 295 V326"/><path class="tip" d="M1118 323 h14 l-7 11Z"/>
+  <rect class="model" x="55" y="334" width="1330" height="125" rx="13"/>
+  <rect class="vision" x="92" y="350" width="78" height="32" rx="6"/>
+  <rect class="vision" x="181" y="350" width="78" height="32" rx="6"/>
+  <rect class="vision" x="270" y="350" width="78" height="32" rx="6"/>
+  <rect class="vision" x="359" y="350" width="78" height="32" rx="6"/>
+  <rect class="vision" x="448" y="350" width="78" height="32" rx="6"/>
+  <rect class="vision" x="537" y="350" width="78" height="32" rx="6"/>
+  <rect class="vision" x="626" y="350" width="78" height="32" rx="6"/>
+  <rect class="vision" x="715" y="350" width="78" height="32" rx="6"/>
+  <rect class="language" x="830" y="350" width="78" height="32" rx="6"/>
+  <rect class="language" x="919" y="350" width="78" height="32" rx="6"/>
+  <rect class="language" x="1008" y="350" width="78" height="32" rx="6"/>
+  <rect class="language" x="1097" y="350" width="78" height="32" rx="6"/>
+  <rect class="language" x="1186" y="350" width="78" height="32" rx="6"/>
+  <rect class="language" x="1275" y="350" width="78" height="32" rx="6"/>
+  <text class="model-ink" x="720" y="435">Llama 2 · 7B parameters · causal self-attention</text>
+  </g>
+  <g class="only-second">
+  <text class="prompt" x="720" y="621">What should the decoder predict instead of a text answer?</text>
+  </g>
+  <g class="only-last">
+  <path class="wire" d="M415 459 V494"/><path class="tip" d="M408 491 h14 l-7 11Z"/>
+  <text class="action-ink" x="415" y="540">Seven action tokens, predicted one at a time</text>
+  <rect class="action" x="58" y="557" width="96" height="55" rx="9"/>
+  <text class="token" x="106" y="593">Δx</text>
+  <rect class="action" x="161" y="557" width="96" height="55" rx="9"/>
+  <text class="token" x="209" y="593">Δy</text>
+  <rect class="action" x="264" y="557" width="96" height="55" rx="9"/>
+  <text class="token" x="312" y="593">Δz</text>
+  <rect class="action" x="367" y="557" width="96" height="55" rx="9"/>
+  <text class="token" x="415" y="593">Δroll</text>
+  <rect class="action" x="470" y="557" width="96" height="55" rx="9"/>
+  <text class="token" x="518" y="593">Δpitch</text>
+  <rect class="action" x="573" y="557" width="96" height="55" rx="9"/>
+  <text class="token" x="621" y="593">Δyaw</text>
+  <rect class="action" x="676" y="557" width="96" height="55" rx="9"/>
+  <text class="token" x="724" y="593">grip</text>
+  <path class="wire" d="M790 568 H846"/><path class="tip" d="M843 561 v14 l11 -7Z"/>
+  <rect class="action" x="865" y="514" width="520" height="100" rx="13"/>
+  <text class="action-ink" x="1125" y="559">Decode and rescale</text>
+  <text class="small" x="1125" y="590">One 7-dimensional robot command</text>
+  </g>
+</svg>
+<div class="credit">
+<p><a href="https://arxiv.org/html/2406.09246v1#S3">Kim et al. (2024), Fig. 2 and §3</a> · OpenVLA</p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
 <section id="S28" class="level2 side" data-t="2420" data-unit="Robot actions" data-notes-demo="vla#tokens" data-demo-file="vla_10/closed_loop_10.html" data-label="Compare robot runs">
 <h2 class="side" data-t="2420" data-unit="Robot actions" data-notes-demo="vla#tokens" data-demo-file="vla_10/closed_loop_10.html" data-label="Compare robot runs">Turning continuous actions into discrete tokens</h2>
 <p>The diagram shows <strong>256 bins</strong> for one action coordinate.</p>
@@ -1039,19 +1124,101 @@ A 0.28 mm nudge
 <p></p>
 </div>
 </section>
-<section id="S29" class="level2 side" data-t="2571" data-unit="Robot actions" data-demo="chunking#reach" data-label="Moving target">
-<h2 class="side" data-t="2571" data-unit="Robot actions" data-demo="chunking#reach" data-label="Moving target">Action chunking and temporal ensembling</h2>
-<div class="recap default-only">
-<p><strong>1. Partial observability</strong><br>Reactive policy vs. history-aware policy</p>
-<p><strong>2. Temporal consistency</strong><br>Jerky motion vs. smooth motion</p>
+<section id="S29" class="level2 chunks" data-step="1" data-t="2571" data-unit="Robot actions" data-demo="chunking#reach" data-label="Moving target">
+<h2 class="chunks" data-step="1" data-t="2571" data-unit="Robot actions" data-demo="chunking#reach" data-label="Moving target">Action chunking and temporal ensembling</h2>
+<svg class="ac-grid" viewBox="0 -20 750 700" role="img" aria-label="Action chunking and temporal ensemble timelines, four actions per query" fill="#1b324c" font-size="23">
+  <text y="28" font-size="29" font-weight="700">Action chunking</text>
+  <text x="169" y="68" text-anchor="middle">t</text>
+  <text x="241" y="68" text-anchor="middle">t+1</text>
+  <text x="313" y="68" text-anchor="middle">t+2</text>
+  <text x="385" y="68" text-anchor="middle">t+3</text>
+  <text x="457" y="68" text-anchor="middle">t+4</text>
+  <text x="529" y="68" text-anchor="middle">t+5</text>
+  <text x="601" y="68" text-anchor="middle">t+6</text>
+  <text x="673" y="68" text-anchor="middle">t+7</text>
+  <text y="121">query 1</text>
+  <g fill="#ececfc" stroke="#39387b" stroke-width="1.6" font-size="28" font-weight="600" text-anchor="middle">
+    <rect x="137" y="82" width="64" height="57" rx="10"/><text x="169" y="118" fill="#39387b" stroke="none">a₀</text>
+    <rect x="209" y="82" width="64" height="57" rx="10"/><text x="241" y="118" fill="#39387b" stroke="none">a₁</text>
+    <rect x="281" y="82" width="64" height="57" rx="10"/><text x="313" y="118" fill="#39387b" stroke="none">a₂</text>
+    <rect x="353" y="82" width="64" height="57" rx="10"/><text x="385" y="118" fill="#39387b" stroke="none">a₃</text>
+  </g>
+  <path d="M137 142 v7 h280 v-7" stroke="#39387b" fill="none" stroke-width="2"/><text x="277" y="174" text-anchor="middle">chunk 1 · execute all 4</text>
+  <g class="ac-second">
+  <path d="M421 110 H430 V187" fill="none" stroke="#586c82" stroke-width="2" stroke-dasharray="5 4"/><path d="M424 182 l6 8 6-8" stroke="#586c82" fill="none" stroke-width="2"/><text x="445" y="155">re-query</text>
+  <text y="232">query 2</text>
+  <g fill="#dcf5ec" stroke="#12604f" stroke-width="1.6" font-size="28" font-weight="600" text-anchor="middle">
+    <rect x="425" y="193" width="64" height="57" rx="10"/><text x="457" y="229" fill="#12604f" stroke="none">a₄</text>
+    <rect x="497" y="193" width="64" height="57" rx="10"/><text x="529" y="229" fill="#12604f" stroke="none">a₅</text>
+    <rect x="569" y="193" width="64" height="57" rx="10"/><text x="601" y="229" fill="#12604f" stroke="none">a₆</text>
+    <rect x="641" y="193" width="64" height="57" rx="10"/><text x="673" y="229" fill="#12604f" stroke="none">a₇</text>
+  </g>
+  <path d="M425 253 v7 h280 v-7" stroke="#12604f" fill="none" stroke-width="2"/><text x="565" y="285" text-anchor="middle">chunk 2 · execute all 4</text></g>
+  <g class="ac-overlap"><path d="M0 303 H710" stroke="#b2c2d3" stroke-width="2" stroke-dasharray="6 6"/>
+  <text y="341" font-size="29" font-weight="700">Action chunking + temporal ensemble</text>
+  <text x="169" y="379" text-anchor="middle">t</text>
+  <text x="241" y="379" text-anchor="middle">t+1</text>
+  <text x="313" y="379" text-anchor="middle">t+2</text>
+  <text x="385" y="379" text-anchor="middle">t+3</text>
+  <text x="457" y="379" text-anchor="middle">t+4</text>
+  <text x="529" y="379" text-anchor="middle">t+5</text>
+  <text x="601" y="379" text-anchor="middle">t+6</text>
+  <text y="433">query at t</text>
+  <g fill="#ececfc" stroke="#39387b" stroke-width="1.6" font-size="28" font-weight="600" text-anchor="middle">
+    <rect x="137" y="394" width="64" height="57" rx="10"/><text x="169" y="430" fill="#39387b" stroke="none">a₀</text>
+    <rect x="209" y="394" width="64" height="57" rx="10"/><text x="241" y="430" fill="#39387b" stroke="none">a₁</text>
+    <rect x="281" y="394" width="64" height="57" rx="10"/><text x="313" y="430" fill="#39387b" stroke="none">a₂</text>
+    <rect x="353" y="394" width="64" height="57" rx="10"/><text class="ac-plain" x="385" y="430" fill="#39387b" stroke="none">a₃</text>
+    <text class="ac-focus ac-prediction" x="362" y="435" text-anchor="start" fill="#39387b" stroke="none">â<tspan font-size="19" dy="5">3</tspan><tspan x="380" y="419" font-size="20">(0)</tspan></text>
+  </g>
+  <text y="498">query at t+1</text>
+  <g fill="#dcf5ec" stroke="#12604f" stroke-width="1.6" font-size="28" font-weight="600" text-anchor="middle">
+    <rect x="209" y="459" width="64" height="57" rx="10"/><text x="241" y="495" fill="#12604f" stroke="none">a₁</text>
+    <rect x="281" y="459" width="64" height="57" rx="10"/><text x="313" y="495" fill="#12604f" stroke="none">a₂</text>
+    <rect x="353" y="459" width="64" height="57" rx="10"/><text class="ac-plain" x="385" y="495" fill="#12604f" stroke="none">a₃</text>
+    <text class="ac-focus ac-prediction" x="362" y="500" text-anchor="start" fill="#12604f" stroke="none">â<tspan font-size="19" dy="5">3</tspan><tspan x="380" y="484" font-size="20">(1)</tspan></text>
+    <rect x="425" y="459" width="64" height="57" rx="10"/><text x="457" y="495" fill="#12604f" stroke="none">a₄</text>
+  </g>
+  <text y="563">query at t+2</text>
+  <g fill="#faeae3" stroke="#883f25" stroke-width="1.6" font-size="28" font-weight="600" text-anchor="middle">
+    <rect x="281" y="524" width="64" height="57" rx="10"/><text x="313" y="560" fill="#883f25" stroke="none">a₂</text>
+    <rect x="353" y="524" width="64" height="57" rx="10"/><text class="ac-plain" x="385" y="560" fill="#883f25" stroke="none">a₃</text>
+    <text class="ac-focus ac-prediction" x="362" y="565" text-anchor="start" fill="#883f25" stroke="none">â<tspan font-size="19" dy="5">3</tspan><tspan x="380" y="549" font-size="20">(2)</tspan></text>
+    <rect x="425" y="524" width="64" height="57" rx="10"/><text x="457" y="560" fill="#883f25" stroke="none">a₄</text>
+    <rect x="497" y="524" width="64" height="57" rx="10"/><text x="529" y="560" fill="#883f25" stroke="none">a₅</text>
+  </g>
+  <text y="628">query at t+3</text>
+  <g fill="#fcf0d4" stroke="#79500e" stroke-width="1.6" font-size="28" font-weight="600" text-anchor="middle">
+    <rect x="353" y="589" width="64" height="57" rx="10"/><text class="ac-plain" x="385" y="625" fill="#79500e" stroke="none">a₃</text>
+    <text class="ac-focus ac-prediction" x="362" y="630" text-anchor="start" fill="#79500e" stroke="none">â<tspan font-size="19" dy="5">3</tspan><tspan x="380" y="614" font-size="20">(3)</tspan></text>
+    <rect x="425" y="589" width="64" height="57" rx="10"/><text x="457" y="625" fill="#79500e" stroke="none">a₄</text>
+    <rect x="497" y="589" width="64" height="57" rx="10"/><text x="529" y="625" fill="#79500e" stroke="none">a₅</text>
+    <rect x="569" y="589" width="64" height="57" rx="10"/><text x="601" y="625" fill="#79500e" stroke="none">a₆</text>
+  </g>
+  </g><g class="ac-focus"><rect x="349" y="387" width="72" height="266" rx="12" fill="none" stroke="#152c4a" stroke-width="4"/><path d="M525 423 H431 l11 -8 M431 423 l11 8" fill="none" stroke="#152c4a" stroke-width="3"/><text x="592" y="431" font-weight="600" text-anchor="middle">u = t+3</text></g></svg>
+<div class="ac-result">
+<p><span class="math display"> a_u = \frac{\sum_{i=0}^{n-1} w_i\,\hat a_u^{(i)}}{\sum_{i=0}^{n-1} w_i}, \qquad w_i=e^{-mi} </span></p>
+<p><span class="math inline">u</span> · execution time <span class="math inline">\quad</span> <span class="math inline">a_u</span> · executed action<br />
+<span class="math inline">\hat a_u^{(i)}</span> · prediction for <span class="math inline">u</span> from query <span class="math inline">i</span> in the overlap<br />
+<span class="math inline">n</span> · prediction count <span class="math inline">\quad</span> <span class="math inline">i=0</span> · oldest prediction<br />
+<span class="math inline">w_i</span> · weight <span class="math inline">\quad</span> <span class="math inline">m</span> · decay rate <span class="math inline">\quad</span> <span class="math inline">k</span> · chunk length</p>
+<svg viewBox="0 0 660 287" role="img" aria-label="Exponential weights for m = 0.01, oldest to newest" fill="#334c64" font-size="21">
+  <path d="M62 32 H628 M62 121 H628 M62 210 H628" stroke="#ced9e5" stroke-dasharray="5 4"/>
+  <path d="M62 24 V210 H636" fill="none" stroke="#778da5" stroke-width="1.5"/>
+  <text x="51" y="39" text-anchor="end">1.0</text><text x="51" y="128" text-anchor="end">0.75</text><text x="51" y="217" text-anchor="end">0.5</text>
+  <text x="62" y="237" text-anchor="middle">0</text>
+  <text x="174" y="237" text-anchor="middle">10</text>
+  <text x="286" y="237" text-anchor="middle">20</text>
+  <text x="398" y="237" text-anchor="middle">30</text>
+  <text x="510" y="237" text-anchor="middle">40</text>
+  <text x="622" y="237" text-anchor="middle">50</text>
+  <polyline points="62,32.00 73.2,35.54 84.4,39.05 95.6,42.52 106.8,45.96 118,49.36 129.2,52.73 140.4,56.07 151.6,59.37 162.8,62.64 174,65.88 185.2,69.08 196.4,72.26 207.6,75.40 218.8,78.51 230,81.59 241.2,84.64 252.4,87.66 263.6,90.64 274.8,93.60 286,96.53 297.2,99.43 308.4,102.30 319.6,105.15 330.8,107.96 342,110.75 353.2,113.51 364.4,116.24 375.6,118.94 386.8,121.62 398,124.27 409.2,126.89 420.4,129.49 431.6,132.06 442.8,134.61 454,137.13 465.2,139.63 476.4,142.10 487.6,144.55 498.8,146.97 510,149.37 521.2,151.74 532.4,154.09 543.6,156.42 554.8,158.72 566,161.00 577.2,163.26 588.4,165.50 599.6,167.71 610.8,169.91 622,172.08" stroke="#08735e" fill="none" stroke-width="4"/>
+  <g fill="#066452" font-weight="600"><circle cx="62" cy="32" r="6"/><circle cx="622" cy="172.08" r="6"/>
+  <text x="80" y="22">w₀ = 1</text><text x="625" y="145" text-anchor="end">w₅₀ ≈ 0.61</text></g>
+  <text x="340" y="50" text-anchor="middle">m = 0.01</text>
+  <text x="62" y="270" text-anchor="middle">oldest</text><text x="340" y="270" text-anchor="middle">prediction index i</text><text x="612" y="270" text-anchor="middle">newest</text>
+</svg>
 </div>
-<p>A <strong>chunk</strong> predicts <span class="math inline">k</span> actions together, from <span class="math inline">a_t</span> through <span class="math inline">a_{t+k-1}</span>. Executing them all delays feedback until the next query.</p>
-<p>With <strong>temporal ensembling</strong>, query at every step. Average the <span class="math inline">n</span> predictions for the <strong>same execution time</strong> <span class="math inline">u</span>. Positive <span class="math inline">m</span> favors older predictions.</p>
-<figure>
-<img src="assets/ensemble.png" alt="For four overlapping chunks, the highlighted column contains four predictions for time t plus three." />
-<figcaption aria-hidden="true">For four overlapping chunks, the highlighted column contains four predictions for time t plus three.</figcaption>
-</figure>
-<p><span class="math display">a_u=\frac{\sum_{i=0}^{n-1}e^{-mi}\,\hat a_u^{(i)}}{\sum_{i=0}^{n-1}e^{-mi}},\qquad i=0\ \text{is the oldest prediction for }u.</span></p>
 <div class="credit">
 <p><a href="https://arxiv.org/pdf/2304.13705#page=5">Zhao et al. (2023), Algorithm 2</a></p>
 </div>
@@ -1059,16 +1226,35 @@ A 0.28 mm nudge
 <p></p>
 </div>
 </section>
-<section id="S30" class="level2 side" data-t="2720" data-unit="Robot actions" data-demo="act#disturb" data-label="Moved cube">
-<h2 class="side" data-t="2720" data-unit="Robot actions" data-demo="act#disturb" data-label="Moved cube">ACT predicts continuous joint targets at 50 Hz</h2>
-<p><strong>Action Chunking with Transformers (ACT)</strong> trains a conditional VAE to predict a sequence of joint targets for two arms.</p>
-<p>The paper’s <span class="math inline">k=100</span> example spans <strong>2 seconds</strong>. That chunk contains <span class="math inline">100 \times 14=1{,}400</span> values.</p>
+<section id="S30" class="level2 side act-cycle" data-step="1" data-t="2720" data-unit="Robot actions" data-demo="act#disturb" data-label="Moved cube">
+<h2 class="side act-cycle" data-step="1" data-t="2720" data-unit="Robot actions" data-demo="act#disturb" data-label="Moved cube">Action Chunking with Transformers (ACT)</h2>
+<div class="horizon">
+<p><strong>Paper example · 50 Hz</strong><br />
+100 steps · 2 seconds</p>
+</div>
+<div class="act-stages">
+<div class="act-question">
+<p>Does the robot execute all 100 actions before it looks again?</p>
+</div>
+<div class="act-answer">
+<p><strong>Output per query</strong><br />
+<span class="math inline">100 \times 14</span> joint targets</p>
+<p><strong>Policy query</strong><br />
+Every step · 20 ms</p>
+<p><strong>Execution</strong><br />
+Temporal ensemble → 1 action</p>
+<blockquote>
+<p>Predict 100 actions.<br />
+Execute one. Observe again.</p>
+</blockquote>
+</div>
+</div>
 <figure>
 <img src="assets/battery.png" data-video="assets/battery.mp4" alt="Two robot arms insert a battery into a slot." />
 <figcaption aria-hidden="true">Two robot arms insert a battery into a slot.</figcaption>
 </figure>
 <div class="credit">
-<p><a href="https://arxiv.org/pdf/2304.13705#page=18">Zhao et al. (2023), Table III</a> · <a href="https://tonyzhaozh.github.io/aloha/">ALOHA rollouts</a> · Clip via ETH</p>
+<p><a href="https://arxiv.org/pdf/2304.13705#page=5">Zhao et al. (2023), Algorithm 2</a> · <a href="https://arxiv.org/pdf/2304.13705#page=18">Table III</a> · <a href="https://tonyzhaozh.github.io/aloha/">ALOHA rollouts</a> · Clip via ETH</p>
 </div>
 <div class="notes">
 <p></p>
@@ -1124,8 +1310,8 @@ The same one-second motion sampled at 5 Hz and 50 Hz
 </div>
 </section>
 <section id="S32" class="level2" data-t="2945" data-unit="Action compression" data-demo="fast#real" data-label="Watch ALOHA">
-<h2 data-t="2945" data-unit="Action compression" data-demo="fast#real" data-label="Watch ALOHA">FAST encodes the shape of a trajectory</h2>
-<p>Sampling faster adds many near-duplicate actions. For smooth motion, a <strong>discrete cosine transform (DCT)</strong> captures most of the trajectory’s shape in a few <strong>low-frequency coefficients</strong>.</p>
+<h2 data-t="2945" data-unit="Action compression" data-demo="fast#real" data-label="Watch ALOHA">FAST tokenizes action chunks</h2>
+<p>FAST is an <strong>action tokenizer</strong>. A discrete cosine transform (DCT) represents each action dimension over time. <strong>DC</strong> is the zero-frequency coefficient, proportional to the mean.</p>
 <figure>
   <img src="assets/fast.png" alt="FAST encoding. In Step 3, each row is one action dimension. Columns run from DC (zero frequency, proportional to the mean) to higher cosine frequencies. Read down each column before applying BPE.">
   <svg viewBox="0 0 1416 515" aria-hidden="true" font-family="Arial, sans-serif" font-size="21" font-weight="bold" text-anchor="middle">
@@ -1143,7 +1329,7 @@ The same one-second motion sampled at 5 Hz and 50 Hz
     </g>
   </svg>
 </figure>
-<p>Many coefficients round to zero. <strong>BPE</strong> packs repeated patterns into <strong>fewer tokens per chunk</strong>.</p>
+<p>Many high-frequency coefficients round to zero. <strong>BPE</strong> compresses the resulting sequence.</p>
 <div class="credit">
 <p><a href="https://arxiv.org/html/2501.09747v1#S5">Pertsch et al. (RSS 2025), §V and Algorithm 1</a></p>
 </div>
@@ -1151,14 +1337,89 @@ The same one-second motion sampled at 5 Hz and 50 Hz
 <p></p>
 </div>
 </section>
+<section id="S32A" class="level2 vla-arch" data-step="1" data-unit="Robot actions" data-paper="https://arxiv.org/html/2501.09747v1#S6.SS5">
+<h2 class="vla-arch" data-step="1" data-unit="Robot actions" data-paper="https://arxiv.org/html/2501.09747v1#S6.SS5">π₀ and π₀-FAST generate actions differently</h2>
+<svg viewBox="0 0 1440 635" role="img" aria-label="Two PaliGemma-based models produce continuous action chunks by flow matching or autoregressive token prediction." text-anchor="middle">
+  <g class="inputs">
+  <rect class="vision" x="50" y="6" width="408" height="58" rx="13"/>
+  <text class="vision-ink" x="254" y="44">Camera images</text>
+  <rect class="language" x="505" y="6" width="430" height="58" rx="13"/>
+  <text class="language-ink" x="720" y="44">Language instruction</text>
+  <rect class="state" x="982" y="6" width="408" height="58" rx="13"/>
+  <text class="state-ink" x="1186" y="44">Robot state</text>
+  <text class="lead" x="720" y="106">Both models start from PaliGemma. How does each produce an action chunk?</text>
+  <path d="M720 133 V596" stroke="#ced9e6" stroke-width="2"/>
+  <text class="heading" x="360" y="168">π₀  ·  Flow matching</text>
+  <text class="heading" x="1080" y="168">π₀-FAST  ·  Autoregressive decoding</text>
+  <rect class="model" x="42" y="192" width="636" height="73" rx="13"/>
+  <text class="model-ink" x="360" y="223">PaliGemma backbone</text>
+  <text class="small" x="360" y="254">Images and instruction</text>
+  <path class="wire" d="M360 265 V291"/><path class="tip" d="M353 288 h14 l-7 11Z"/>
+  <rect class="action" x="42" y="299" width="636" height="85" rx="13"/>
+  <text class="action-ink" x="360" y="336">Action expert · 300M parameters</text>
+  <text class="small" x="360" y="367">Robot state + noisy chunk + flow time</text>
+  <path class="wire" d="M360 384 V418"/><path class="tip" d="M353 415 h14 l-7 11Z"/>
+  <text class="lead" x="360" y="451">Update the entire chunk at each flow step</text>
+  <rect class="trace" x="92" y="470" width="140" height="72" rx="9"/>
+  <polyline transform="translate(110,480)" class="signal" points="0,33 13,7 26,48 39,14 52,34 65,4 78,45 91,27 104,8"/>
+  <path class="wire" d="M240 506 H274"/><path class="tip" d="M271 499 v14 l11 -7Z"/>
+  <rect class="trace" x="290" y="470" width="140" height="72" rx="9"/>
+  <polyline transform="translate(308,480)" class="signal" points="0,39 13,26 26,33 39,16 52,17 65,10 78,22 91,27 104,24"/>
+  <path class="wire" d="M438 506 H472"/><path class="tip" d="M469 499 v14 l11 -7Z"/>
+  <rect class="trace" x="488" y="470" width="140" height="72" rx="9"/>
+  <polyline transform="translate(506,480)" class="signal" points="0,43 13,40 26,32 39,20 52,11 65,9 78,13 91,21 104,26"/>
+  </g>
+  <g class="only-first">
+  <text class="question" x="1080" y="335">What if the language model</text>
+  <text class="question" x="1080" y="376">predicts FAST tokens directly?</text>
+  </g>
+  <g class="from-second">
+  <rect class="model" x="762" y="192" width="636" height="73" rx="13"/>
+  <text class="model-ink" x="1080" y="223">PaliGemma inputs</text>
+  <text class="small" x="1080" y="254">Images, instruction and discretized state</text>
+  <path class="wire" d="M1080 265 V291"/><path class="tip" d="M1073 288 h14 l-7 11Z"/>
+  <rect class="action" x="762" y="299" width="636" height="85" rx="13"/>
+  <text class="action-ink" x="1080" y="336">Gemma decoder · 2B parameters</text>
+  <text class="small" x="1080" y="367">Predict the next FAST token</text>
+  <path class="wire" d="M1080 384 V418"/><path class="tip" d="M1073 415 h14 l-7 11Z"/>
+  <text class="lead" x="1080" y="451">Append one token at each decoding step</text>
+  <rect class="action" x="805" y="478" width="78" height="56" rx="9"/>
+  <text class="token" x="844" y="515">1</text>
+  <path class="wire" d="M888 506 H909"/><path class="tip" d="M906 499 v14 l11 -7Z"/>
+  <rect class="action" x="922" y="478" width="78" height="56" rx="9"/>
+  <text class="token" x="961" y="515">2</text>
+  <path class="wire" d="M1005 506 H1026"/><path class="tip" d="M1023 499 v14 l11 -7Z"/>
+  <rect class="action" x="1039" y="478" width="78" height="56" rx="9"/>
+  <text class="token" x="1078" y="515">3</text>
+  <path class="wire" d="M1122 506 H1143"/><path class="tip" d="M1140 499 v14 l11 -7Z"/>
+  <rect class="action" x="1156" y="478" width="78" height="56" rx="9"/>
+  <text class="token" x="1195" y="515">…</text>
+  <path class="wire" d="M1239 506 H1260"/><path class="tip" d="M1257 499 v14 l11 -7Z"/>
+  <rect class="action" x="1273" y="478" width="78" height="56" rx="9"/>
+  <text class="token" x="1312" y="515">N</text>
+  </g>
+  <g class="only-last">
+  <text class="action-ink" x="360" y="602">Continuous action chunk</text>
+  <text class="action-ink" x="1080" y="602">FAST decoder → continuous action chunk</text>
+  </g>
+</svg>
+<div class="credit">
+<p><a href="https://arxiv.org/pdf/2410.24164#page=4">Black et al. (2024), Fig. 3 and §IV</a> · <a href="https://arxiv.org/pdf/2501.09747#page=6">Pertsch et al. (2025), §VI and App. C</a></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
 <section id="S33" class="level2" data-t="3058" data-unit="Action compression">
-<h2 data-t="3058" data-unit="Action compression">FAST training cost and inference time</h2>
-<p>At higher control rates, FAST retained useful action structure in the reported tasks. The generalist <span class="math inline">\pi_0</span>-FAST model reached comparable performance using <strong>about one-fifth of the training GPU-hours</strong>.</p>
+<h2 data-t="3058" data-unit="Action compression">π₀-FAST — VLA training and inference</h2>
+<p><span class="math inline">\pi_0</span>-FAST is a <strong>vision-language-action model</strong> that predicts FAST tokens one at a time.</p>
+<p><strong>Left</strong> · FAST vs. per-step binning at different control rates.<br />
+<strong>Right</strong> · <span class="math inline">\pi_0</span>-FAST matched <span class="math inline">\pi_0</span> with <strong>about one-fifth of the training GPU-hours</strong>.</p>
 <figure>
 <img src="assets/fast-results.png" alt="Task performance at four control rates and learning curves over training iterations." />
 <figcaption aria-hidden="true">Task performance at four control rates and learning curves over training iterations.</figcaption>
 </figure>
-<p><strong>Inference took longer.</strong> A one-second action chunk took about 750 ms for <span class="math inline">\pi_0</span>-FAST versus 100 ms for <span class="math inline">\pi_0</span> on an RTX 4090.</p>
+<p><strong>Inference for a 1 s chunk on RTX 4090</strong> · <span class="math inline">\pi_0</span>-FAST took ≈750 ms versus ≈100 ms for <span class="math inline">\pi_0</span>.</p>
 <div class="credit">
 <p><a href="https://arxiv.org/html/2501.09747v1#S6.SS5">Pertsch et al. (RSS 2025), §§VI-E–F</a> · ETH diagrams</p>
 </div>
@@ -1167,9 +1428,9 @@ The same one-second motion sampled at 5 Hz and 50 Hz
 </div>
 </section>
 <section id="S34" class="level2" data-t="3130" data-unit="Action compression">
-<h2 data-t="3130" data-unit="Action compression">FAST in the real world</h2>
-<p><strong>Left</strong> · DROID policies follow instructions in unseen settings.<br />
-<strong>Right</strong> · A bimanual policy handles laundry at a control rate of 50 Hz.</p>
+<h2 data-t="3130" data-unit="Action compression">π₀-FAST on real robots</h2>
+<p><strong>Left</strong> · A DROID-trained policy follows instructions in unfamiliar settings (15 Hz).<br />
+<strong>Right</strong> · A two-arm policy folds laundry (50 Hz).</p>
 <figure>
 <img src="assets/droid-laundry.png" data-video="assets/droid-laundry.mp4" alt="DROID tabletop manipulation and a two-arm robot folding laundry." />
 <figcaption aria-hidden="true">DROID tabletop manipulation and a two-arm robot folding laundry.</figcaption>

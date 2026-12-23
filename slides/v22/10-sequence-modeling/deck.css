@@ -283,17 +283,29 @@ section.references .body { font-size: 1.97cqw; gap: 2.2cqw }
 #S09 svg .plus circle { fill: white; stroke: #465c76; stroke-width: 2.4 }
 #S09 svg .plus path { fill: none; stroke: #465c76; stroke-width: 2.4 }
 #S16 .body, #S20 .body, #S28 .body { grid-template-columns: .9fr 1.2fr }
-#S30 .body { grid-template-columns: .73fr 1.27fr }
-#S29 > p { font-size: 1.87cqw }
-.recap { display: grid; grid-template-columns: 1fr 1fr; gap: 1cqw; margin-top: .85cqw }
-.recap p {
-  margin: 0; padding: .6cqw 1.2cqw; border-left: .32cqw solid #94a3b8;
-  background: #f1f4f8; color: var(--muted); font-size: 1.72cqw; line-height: 1.3;
+section.act-cycle .body { grid-template-columns: .73fr 1.27fr }
+section.act-cycle .body > div { gap: 1.4cqw; font-size: 1.82cqw; line-height: 1.32 }
+.act-cycle .horizon p { font-size: 2.48cqw; font-weight: 650 }
+.act-cycle .horizon strong, .act-answer strong { font-size: 1.54cqw; color: #416080 }
+.act-stages { display: grid }
+.act-stages > div { grid-area: 1 / 1 }
+.act-question { border-top: .12cqw solid var(--line); padding-top: 1.4cqw; font-size: 2.08cqw }
+.act-answer p + p { margin-top: .78cqw }
+.act-answer blockquote { margin-top: 1.45cqw; font-size: 1.86cqw; font-weight: 650; line-height: 1.35 }
+.act-cycle[data-step="1"] .act-answer, .act-cycle[data-step="2"] .act-question { visibility: hidden }
+section.chunks .body {
+  display: grid; grid-template-columns: 1.06fr 1fr; gap: 2.4cqw;
+  align-items: center; padding-block: .45cqw;
 }
-.recap strong { color: inherit; font-size: 1.86cqw }
-.recap p:last-child { background: #fff1ee; color: var(--ink); border-color: var(--red) }
-.recap p:last-child strong { color: var(--red) }
-#S29:has(.recap) .body { padding-block: .8cqw }
+.chunks svg { width: 100%; display: block }
+.chunks .ac-result { font-size: 1.61cqw; line-height: 1.58 }
+.chunks .ac-result p:first-child { font-size: 1.94cqw; margin-bottom: .8cqw }
+.chunks .ac-result svg { margin-top: 1.1cqw }
+.chunks:is([data-step="4"],[data-step="5"]) .ac-plain,
+.chunks[data-step="1"] .ac-second,
+.chunks:is([data-step="1"],[data-step="2"]) .ac-overlap,
+.chunks:not([data-step="4"],[data-step="5"]) .ac-focus,
+.chunks:not([data-step="5"]) .ac-result { visibility: hidden }
 @media (max-width: 780px) {
   nav { font-size: 12px; gap: .25rem; padding: .3rem }
   nav b { display: none }
@@ -311,3 +323,27 @@ section.references .body { font-size: 1.97cqw; gap: 2.2cqw }
 }
 
 .pilot:not([data-step="3"]) #pilot-highlight { display:none }
+
+/* The same colors follow each modality through the two VLA architectures. */
+.vla-arch .body { padding-block: .6cqw }
+.vla-arch svg { width: 100%; min-height: 0; flex: 1; font-size: 28px; font-weight: 650; fill: var(--ink) }
+.vla-arch .vision { fill: #e1eeff; stroke: #89afdf }
+.vla-arch .vision-ink { fill: #15488b }
+.vla-arch .language { fill: #ddf4eb; stroke: #71b6a3 }
+.vla-arch .language-ink { fill: #09624f }
+.vla-arch .state { fill: #fff1d7; stroke: #dfb667 }
+.vla-arch .state-ink { fill: #814d07 }
+.vla-arch .action, .vla-arch .trace { fill: #f1eafd; stroke: #b49bd5 }
+.vla-arch .token, .vla-arch .action-ink { fill: #54318b }
+.vla-arch .token { font-size: 24px }
+.vla-arch .model { fill: #eff3f8; stroke: #a5b6ca }
+.vla-arch .wire { stroke: #506782; stroke-width: 3; fill: none }
+.vla-arch .tip { fill: #506782 }
+.vla-arch .signal { fill: none; stroke: #6741a4; stroke-width: 4; stroke-linejoin: round }
+.vla-arch .small, .vla-arch .lead { font-size: 25px; font-weight: 450; fill: #334d69 }
+.vla-arch .heading { font-size: 32px }
+.vla-arch .question, .vla-arch .prompt { fill: #174e89 }
+.vla-arch:not([data-step="1"]) .only-first,
+.vla-arch[data-step="1"] .from-second,
+.vla-arch:not([data-step="2"]) .only-second,
+.vla-arch:not([data-step="3"]) .only-last { display: none }
