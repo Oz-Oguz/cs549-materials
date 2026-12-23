@@ -61,7 +61,7 @@ slides.forEach((slide, i) => {
     const [name, stage] = (slide.dataset.demo || '').split('#');
     const demo = document.createElement('a');
     demo.className = 'demo-link';
-    if (slide.dataset.demoFile) demo.href = '../demos/' + slide.dataset.demoFile;
+    if (slide.dataset.demoFile) demo.href = 'demos/' + slide.dataset.demoFile;
     else demo.href = 'demos/' + name + '_10/' + name + '_10.html' + (name === 'act' ? '?act.mode=replay' : '') + '#' + stage;
     demo.textContent = 'Demo · ' + slide.dataset.label + ' ↗';
     foot.insertBefore(demo, number);

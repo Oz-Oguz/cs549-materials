@@ -1,0 +1,1058 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planning pushes with the cross-entropy method · CS 549 Lecture 11</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;
+  --scene-size:472px;--ink:#1f2933;--navy:#2f4b7c;--navyfill:#e8eef7;--accent:#d1495b;--accentfill:#fbeff1;
+  --slate:#64748b;--slatelight:#94a3b8;--teal:#1b998b;--amber:#e0a100;--amberfill:#f7e7bf;
+  --ground:#f1f5f8;--surface:#ffffff;--rule:#c4d1da;--rulesoft:#e3eaf0;
+  /* What each colour marks on this page. Coral marks simulated execution. */
+  --real:var(--accent);--model:var(--navy);--elite:var(--teal);--sample:var(--slate);--shoot:var(--amber);--planb:var(--teal)}
+*{box-sizing:border-box}
+body{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--ground);margin:0;padding:5px 20px;display:grid;align-items:center}
+main{width:100%;max-width:1240px;margin:auto}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:0 0 4px}
+.eyebrow{margin:0;color:var(--slate);font-size:14px}
+h1{font-size:21px;line-height:1.2;margin:0}
+#tabs{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto}
+#tabs a{font-size:14.5px;padding:3px 9px;border:1px solid var(--navy);border-radius:5px;background:var(--surface);color:var(--ink);text-decoration:none;line-height:1.3}
+#tabs a:hover{background:var(--navyfill)}
+#tabs a[aria-current="true"]{background:var(--navy);color:var(--surface)}
+#tabs a.reserve{border-style:dashed}
+section{position:relative;background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:6px 16px}
+.anchor{position:absolute;top:-6px;left:0;width:0;height:0}
+.stagehead{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;margin-bottom:4px}
+.stagehead h2{margin:0;font-size:19px;line-height:1.25}
+.hint{margin:0;color:var(--slate);font-size:14.5px;line-height:1.35}
+.panels{display:grid;grid-template-columns:var(--scene-size) minmax(0,1fr);gap:18px;align-items:start}
+#scene{display:block;width:var(--scene-size);height:var(--scene-size);background:#f8fafc;border:1px solid var(--slatelight)}
+#scene text{font:34px system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:#f8fafc;stroke-width:8px;stroke-linejoin:round}
+#scene text.small{font-size:29px;fill:var(--slate)}
+#scene text.navy{fill:var(--navy);font-weight:700}
+#scene text.teal{fill:var(--teal);font-weight:700}
+.caption{margin:4px 0 0;color:var(--slate);font-size:13.5px;line-height:1.3}
+.side{display:flex;flex-direction:column;gap:6px;min-height:calc(var(--scene-size) + 34px)}
+.side > div[hidden]{display:none}
+button{font:inherit;font-size:15px;padding:3px 9px;border:1px solid var(--navy);border-radius:5px;background:var(--surface);color:var(--ink);cursor:pointer;line-height:1.3}
+button:hover{background:var(--navyfill)}
+button:disabled{opacity:.45;cursor:default}
+button:disabled:hover{background:var(--surface)}
+button[aria-pressed="true"],button[aria-pressed="true"]:hover{background:var(--navy);color:var(--surface)}
+*:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:auto}
+.controls .gap{flex:1}
+table{border-collapse:collapse;font-size:16px;font-variant-numeric:tabular-nums;width:100%}
+th{font-size:14px;color:var(--slate);font-weight:600;text-align:right;padding:2px 6px;border-bottom:1px solid var(--rule);line-height:1.2;vertical-align:bottom}
+th.l,td.l{text-align:left}
+td{padding:2px 6px;text-align:right;border-bottom:1px solid var(--rulesoft);white-space:nowrap}
+td.l{white-space:normal}
+td.big{font-weight:700}
+#side-search.trap th:nth-child(3),#side-search.trap td:nth-child(3),#side-search.trap #key-shoot{display:none}
+td.changed{background:var(--amberfill)}
+td{transition:background .5s}
+.line{margin:0;font-size:16px;line-height:1.4;font-variant-numeric:tabular-nums}
+.error{margin:0;padding:5px 9px;border-left:4px solid var(--accent);background:var(--accentfill);font-size:15px;line-height:1.35}
+ol#algo{margin:0;padding-left:26px;font-size:15.5px;line-height:1.42}
+ol#algo li{padding:0 4px;border-radius:4px}
+ol#algo li.on{background:var(--navyfill);font-weight:600}
+.cmd{display:inline-block;width:17px;height:17px;vertical-align:-3px}
+.cmd path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.cmd circle{fill:var(--slatelight)}
+.A{color:var(--navy)}.B{color:var(--teal)}
+ul.key{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:1px 16px;font-size:14.5px;color:var(--ink);line-height:1.35}
+ul.key li{display:inline-flex;align-items:center;gap:6px}
+ul.key li[hidden]{display:none}
+ul.key svg{width:34px;height:12px;flex:none}
+#plot{display:block;width:100%;height:98px;border:1px solid var(--rulesoft)}
+#plot text{font:11.5px system-ui,sans-serif;fill:var(--slate)}
+.visually-hidden{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (min-aspect-ratio:2/1){:root{--scene-size:464px}}
+@media (prefers-reduced-motion:reduce){td{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+  <p class="eyebrow">CS 549 · Lecture 11</p>
+  <h1>Planning pushes with the cross-entropy method</h1>
+  <nav id="tabs" aria-label="Stages of the page">
+    <a href="#candidates" data-stage="candidates">1 Two plans</a>
+    <a href="#search" data-stage="search">2 Search</a>
+    <a href="#execute" data-stage="execute">3 Execute</a>
+    <a href="#trap" data-stage="trap" class="reserve">R1 Narrow start</a>
+    <a href="#gap" data-stage="gap" class="reserve">R2 Imagined opening</a>
+  </nav>
+</div>
+
+<section id="stage" aria-labelledby="stage-title">
+  <span class="anchor" id="candidates"></span><span class="anchor" id="search"></span><span class="anchor" id="execute"></span><span class="anchor" id="trap"></span><span class="anchor" id="gap"></span>
+  <div class="stagehead">
+    <h2 id="stage-title"></h2>
+    <p class="hint" id="stage-lede"></p>
+  </div>
+  <div class="panels">
+    <div>
+      <svg id="scene" viewBox="0 0 1000 1000" role="img" aria-labelledby="scene-desc">
+        <desc id="scene-desc">Top view of the table with the object, the wall and the goal.</desc>
+        <defs>
+          <marker id="head-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f4b7c"/></marker>
+          <marker id="head-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1b998b"/></marker>
+          <marker id="head-real" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d1495b"/></marker>
+        </defs>
+        <g id="g-shoot"></g>
+        <g id="g-samples"></g>
+        <g id="g-elites"></g>
+        <g id="g-static"></g>
+        <g id="g-plans"></g>
+        <g id="g-real"></g>
+        <g id="g-object"></g>
+        <g id="g-labels"></g>
+        <g id="g-top"></g>
+      </svg>
+      <p class="caption">Simulated 1 m table. The origin is at the lower left. Each push moves the object’s centre by up to 0.15 m.</p>
+    </div>
+
+    <div class="side">
+      <div id="side-candidates" hidden>
+        <table id="cand-table">
+          <thead><tr><th class="l">plan</th><th class="l">its ten pushes</th><th>distance to the goal<br>after one push</th><th>after ten pushes,<br>through the model</th><th>cost</th></tr></thead>
+          <tbody>
+            <tr><td class="l big A">A</td><td class="l A" id="cand-a-cmd"></td><td id="ro-a-one"></td><td class="big" id="ro-a-end"></td><td id="ro-a-cost"></td></tr>
+            <tr><td class="l big B">B</td><td class="l B" id="cand-b-cmd"></td><td id="ro-b-one"></td><td class="big" id="ro-b-end"></td><td id="ro-b-cost"></td></tr>
+          </tbody>
+        </table>
+        <p class="line" id="cand-line"></p>
+        <p class="line">The wall stops the object, and the object does not slide along it.</p>
+        <p class="hint">The cost of a plan is the sum of the distances to the goal after each push, with the last one counted six times.</p>
+        <ul class="key" id="key-candidates">
+          <li><svg viewBox="0 0 34 12"><line x1="1" y1="6" x2="33" y2="6" stroke="#2f4b7c" stroke-width="3"/></svg>A, predicted path through the model</li>
+          <li><svg viewBox="0 0 34 12"><line x1="1" y1="6" x2="33" y2="6" stroke="#1b998b" stroke-width="3"/></svg>B, predicted path through the model</li>
+          <li><svg viewBox="0 0 34 12"><circle cx="17" cy="6" r="3.5" fill="#2f4b7c"/></svg>predicted position after each push</li>
+          <li><svg viewBox="0 0 34 12"><circle cx="17" cy="6" r="5" fill="none" stroke="#2f4b7c" stroke-width="1.6" stroke-dasharray="3 2"/></svg>where the object stops</li>
+        </ul>
+      </div>
+
+      <div id="side-search" hidden>
+        <ol id="algo">
+          <li>sample <i>N</i><sub>cand</sub> = 100 plans of ten pushes from the current Gaussian</li>
+          <li>predict each plan's path through the model, and score it</li>
+          <li>keep the <i>K</i><sub>elite</sub> = 10 plans with the lowest cost</li>
+          <li>refit the mean <b>μ</b><sub>CEM</sub> and the spread <b>σ</b><sub>CEM</sub> to these elites</li>
+          <li>after ten rounds, execute the first push of the mean plan</li>
+        </ol>
+        <p class="line">CEM, iteration <b id="ro-iter">0</b> of 10</p>
+        <table id="search-table">
+          <thead><tr><th class="l"></th><th>CEM,<br>the mean plan</th><th>random shooting,<br>the best plan</th></tr></thead>
+          <tbody>
+            <tr><td class="l">plans scored through the model</td><td id="ro-scored"></td><td id="ro-rs-scored"></td></tr>
+            <tr><td class="l">final distance to the goal</td><td class="big" id="ro-end"></td><td class="big" id="ro-rs-end"></td></tr>
+            <tr><td class="l">cost, the quantity both minimise</td><td id="ro-cost"></td><td id="ro-rs-cost"></td></tr>
+            <tr><td class="l">mean of σ<sub>CEM</sub> over the plan</td><td id="ro-sigma"></td><td id="ro-rs-sigma"></td></tr>
+          </tbody>
+        </table>
+        <svg id="plot" viewBox="0 0 640 98" role="img" aria-label="Cost against plans scored"></svg>
+        <ul class="key" id="key-search">
+          <li><strong>Predicted paths</strong></li>
+          <li><svg viewBox="0 0 34 12"><line x1="1" y1="6" x2="33" y2="6" stroke="#64748b" stroke-width="1.5" opacity=".6"/></svg>sampled plans</li>
+          <li><svg viewBox="0 0 34 12"><line x1="1" y1="6" x2="33" y2="6" stroke="#1b998b" stroke-width="2.5"/></svg>elites</li>
+          <li><svg viewBox="0 0 34 12"><line x1="1" y1="6" x2="33" y2="6" stroke="#2f4b7c" stroke-width="4"/></svg>mean plan</li>
+          <li id="key-shoot"><svg viewBox="0 0 34 12"><line x1="1" y1="6" x2="33" y2="6" stroke="#e0a100" stroke-width="4"/></svg>random shooting's best plan</li>
+        </ul>
+      </div>
+
+      <div id="side-execute" hidden>
+        <p class="error" id="exec-error"></p>
+        <table id="exec-table">
+          <thead><tr><th class="l"></th><th>executed blind</th><th>with replanning</th></tr></thead>
+          <tbody>
+            <tr><td class="l">pushes executed</td><td id="ro-blind-push"></td><td id="ro-replan-push"></td></tr>
+            <tr><td class="l">distance to the goal now</td><td class="big" id="ro-blind-dist"></td><td class="big" id="ro-replan-dist"></td></tr>
+            <tr><td class="l">entered the goal region, within 5 cm</td><td class="big" id="ro-blind-entry"></td><td class="big" id="ro-replan-entry"></td></tr>
+            <tr><td class="l">CEM searches run</td><td id="ro-blind-searches"></td><td id="ro-replan-searches"></td></tr>
+            <tr><td class="l">plans scored through the model</td><td id="ro-blind-scored"></td><td id="ro-replan-scored"></td></tr>
+          </tbody>
+        </table>
+        <p class="line" id="exec-line"></p>
+        <ul class="key" id="key-execute">
+          <li><svg viewBox="0 0 34 12"><line x1="1" y1="6" x2="33" y2="6" stroke="#2f4b7c" stroke-width="3" stroke-dasharray="6 4"/></svg>the plan's predicted path through the model, up to the goal region</li>
+          <li><svg viewBox="0 0 34 12"><line x1="1" y1="6" x2="33" y2="6" stroke="#d1495b" stroke-width="3.5"/></svg>simulated positions after each push</li>
+          <li><svg viewBox="0 0 34 12"><circle cx="17" cy="6" r="5" fill="none" stroke="#2f4b7c" stroke-width="1.8"/></svg>where the model predicted this push would end</li>
+          <li><svg viewBox="0 0 34 12"><circle cx="17" cy="6" r="5" fill="#fbeff1" stroke="#d1495b" stroke-width="1.8"/></svg>the object, where it is observed</li>
+          <li><svg viewBox="0 0 34 12"><circle cx="17" cy="6" r="5" fill="none" stroke="#64748b" stroke-width="1.4" stroke-dasharray="2.5 2"/></svg>the goal region, within 5 cm of the goal</li>
+          <li class="searched" hidden><svg viewBox="0 0 34 12"><line x1="1" y1="6" x2="33" y2="6" stroke="#64748b" stroke-width="1.5" opacity=".6"/></svg>the 100 plans sampled in the last iteration of one search</li>
+          <li class="searched" hidden><svg viewBox="0 0 34 12"><line x1="1" y1="6" x2="33" y2="6" stroke="#1b998b" stroke-width="2.5"/></svg>its ten elites</li>
+        </ul>
+      </div>
+
+      <div class="controls" id="controls">
+        <button type="button" id="btn-paths">Show each plan's path through the model</button>
+        <button type="button" id="btn-next-iter">Next iteration</button>
+        <button type="button" id="btn-run-iter">Run to 10</button>
+        <button type="button" id="btn-random">Random shooting, same budget</button>
+        <button type="button" id="btn-blind" aria-pressed="false">Execute blind</button>
+        <button type="button" id="btn-replan" aria-pressed="false">Execute with replanning</button>
+        <button type="button" id="btn-next-push">Next push</button>
+        <button type="button" id="btn-run-push">Run to the limit</button>
+        <button type="button" id="btn-searched" aria-pressed="false">Show the searched plans</button>
+        <span class="gap"></span>
+        <span class="hint" id="seed-note"></span>
+        <button type="button" id="btn-reset">Reset</button>
+      </div>
+      <p class="caption">This simulation uses a hand-coded model of object position. PlaNet predicts latent states.</p>
+    </div>
+  </div>
+</section>
+<p id="live" class="visually-hidden" aria-live="polite"></p>
+</main>
+
+<script>
+// <core>
+// The computation of the page. It has no access to the document, so that
+// cem_push_parity_check_0.js can run exactly this block in Node against
+// cem_push_fixtures_0.json, which cem_push_fixtures_0.py writes from the same
+// computation written a second time in Python. The two must give the same
+// numbers, so the arithmetic is spelled out: distances are sqrt(dx*dx + dy*dy),
+// sums run in a stated order, the generator is mulberry32 on 32-bit integers,
+// and a Gaussian draw takes two uniforms. Metres, in the table frame: the
+// origin is the lower-left corner, x points right, y away from the robot.
+const Core = (() => {
+  "use strict";
+  const R = 0.04, START = [0.50, 0.20], GOAL = [0.50, 0.80], AMAX = 0.15;
+  const T_PLAN = 10, N_CAND = 100, K_ELITE = 10, ITERS = 10;
+  const SIGMA0 = 0.15, SIGMA_TRAP = 0.03, SIGMA_FLOOR = 1e-3, W_FINAL = 5.0;
+  const SUCCESS = 0.05, LIMIT = 10, EXTENDED = 16, GAIN = 0.7, N_SHOOT = N_CAND * ITERS;
+  const WALL = [0.35, 0.65, 0.50, 0.02];          // x from, x to, y, thickness
+  const GAP = [0.40, 0.60];                       // the opening the model of R2 imagines
+  const SEEDS = 100, GAP_SEEDS = 50, TWO_PI = 2.0 * Math.PI;
+
+  // Each wall segment as the box that the object's centre may not enter.
+  const inflate = segments => segments.map(([x0, x1, y, th]) => [x0 - R, x1 + R, y - th / 2 - R, y + th / 2 + R]);
+  const TRUE_WALLS = inflate([WALL]);
+  const GAP_WALLS = inflate([[WALL[0], GAP[0], WALL[2], WALL[3]], [GAP[1], WALL[1], WALL[2], WALL[3]]]);
+
+  function mulberry32(seed) {
+    let a = seed | 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // The seed of run s, search index t, kind k (0 for CEM, 1 for random shooting).
+  function seed32(s, t, k) {
+    return (Math.imul(s + 1, 0x9E3779B1) ^ Math.imul(t + 1, 0x85EBCA6B) ^ Math.imul(k + 1, 0xC2B2AE35)) >>> 0;
+  }
+
+  function gauss(rnd, mu, sd) {
+    const u1 = rnd();
+    const u2 = rnd();
+    return mu + sd * (Math.sqrt(-2.0 * Math.log(1.0 - u1)) * Math.cos(TWO_PI * u2));
+  }
+
+  function dist(x, y) {
+    const dx = x - GOAL[0], dy = y - GOAL[1];
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  // Move the object by gain times the clipped push, stopping before a wall or the edge.
+  function step(ox, oy, ax, ay, walls, gain) {
+    const n = Math.sqrt(ax * ax + ay * ay);
+    if (n > AMAX) { ax = ax * AMAX / n; ay = ay * AMAX / n; }
+    const dx = gain * ax, dy = gain * ay;
+    let tmax = 1.0;
+    if (dx > 0) tmax = Math.min(tmax, (1 - R - ox) / dx); else if (dx < 0) tmax = Math.min(tmax, (R - ox) / dx);
+    if (dy > 0) tmax = Math.min(tmax, (1 - R - oy) / dy); else if (dy < 0) tmax = Math.min(tmax, (R - oy) / dy);
+    for (let w = 0; w < walls.length; w++) {
+      const wall = walls[w];
+      let t0 = 0.0, t1 = 1.0, hit = true;
+      for (let k = 0; k < 2; k++) {
+        const o = k === 0 ? ox : oy, d = k === 0 ? dx : dy, lo = wall[2 * k], hi = wall[2 * k + 1];
+        if (Math.abs(d) < 1e-12) {
+          if (!(lo < o && o < hi)) { hit = false; break; }
+        } else {
+          let ta = (lo - o) / d, tb = (hi - o) / d;
+          if (ta > tb) { const swap = ta; ta = tb; tb = swap; }
+          t0 = Math.max(t0, ta);
+          t1 = Math.min(t1, tb);
+          if (t0 > t1) { hit = false; break; }
+        }
+      }
+      if (hit && t0 < tmax) tmax = Math.max(0.0, t0 - 1e-6);
+    }
+    tmax = Math.max(0.0, Math.min(1.0, tmax));
+    return [ox + tmax * dx, oy + tmax * dy];
+  }
+
+  // The positions before the first push and after each push; plan is 2 * T_PLAN numbers.
+  function rollout(ox, oy, plan, walls, gain) {
+    const path = [[ox, oy]];
+    for (let t = 0; t < T_PLAN; t++) {
+      const p = step(ox, oy, plan[2 * t], plan[2 * t + 1], walls, gain);
+      ox = p[0]; oy = p[1];
+      path.push(p);
+    }
+    return path;
+  }
+
+  // The sum of the distances to the goal after each push, plus W_FINAL times the last.
+  function cost(path) {
+    let total = 0.0;
+    for (let i = 1; i < path.length; i++) total += dist(path[i][0], path[i][1]);
+    const last = path[path.length - 1];
+    return total + W_FINAL * dist(last[0], last[1]);
+  }
+
+  function cemStart(ox, oy, seed, walls, sigma0) {
+    return { ox, oy, walls, rnd: mulberry32(seed), mu: new Array(2 * T_PLAN).fill(0.0), sd: new Array(2 * T_PLAN).fill(sigma0), iter: 0 };
+  }
+
+  // One iteration: sample, predict and score, keep the elites, refit. Rolling out the
+  // refitted mean to report it is display work and is not counted as a plan scored.
+  function cemIterate(c) {
+    const plans = [], paths = [], costs = [];
+    for (let i = 0; i < N_CAND; i++) {
+      const plan = new Array(2 * T_PLAN);
+      for (let j = 0; j < 2 * T_PLAN; j++) plan[j] = gauss(c.rnd, c.mu[j], c.sd[j]);
+      const path = rollout(c.ox, c.oy, plan, c.walls, 1.0);
+      plans.push(plan); paths.push(path); costs.push(cost(path));
+    }
+    const order = [];
+    for (let i = 0; i < N_CAND; i++) order.push(i);
+    order.sort((i, j) => (costs[i] - costs[j]) || (i - j));
+    const elites = order.slice(0, K_ELITE);
+    for (let j = 0; j < 2 * T_PLAN; j++) {
+      let total = 0.0;
+      for (let e = 0; e < K_ELITE; e++) total += plans[elites[e]][j];
+      const mean = total / K_ELITE;
+      let acc = 0.0;
+      for (let e = 0; e < K_ELITE; e++) { const d = plans[elites[e]][j] - mean; acc += d * d; }
+      c.mu[j] = mean;
+      c.sd[j] = Math.max(SIGMA_FLOOR, Math.sqrt(acc / K_ELITE));
+    }
+    let sigmaTotal = 0.0;
+    for (let j = 0; j < 2 * T_PLAN; j++) sigmaTotal += c.sd[j];
+    const meanPath = rollout(c.ox, c.oy, c.mu, c.walls, 1.0);
+    c.iter += 1;
+    return { plans, paths, costs, elites, mean_path: meanPath, mean_cost: cost(meanPath),
+             mean_end: dist(meanPath[T_PLAN][0], meanPath[T_PLAN][1]), mean_sigma: sigmaTotal / (2 * T_PLAN) };
+  }
+
+  // Ten iterations from (ox, oy); the plan is the final mean.
+  function cem(ox, oy, seed, walls, sigma0) {
+    const c = cemStart(ox, oy, seed, walls, sigma0), trace = [];
+    for (let it = 0; it < ITERS; it++) {
+      const r = cemIterate(c);
+      trace.push({ elites: r.elites, mean_cost: r.mean_cost, mean_end: r.mean_end, mean_sigma: r.mean_sigma });
+    }
+    return { plan: c.mu.slice(), trace };
+  }
+
+  // N_SHOOT plans from the initial distribution; the first with the lowest cost wins.
+  function randomShooting(ox, oy, seed, walls, keep) {
+    const rnd = mulberry32(seed), curve = [], paths = keep ? [] : null;
+    let bestCost = Infinity, bestPlan = null, bestIndex = -1;
+    for (let i = 0; i < N_SHOOT; i++) {
+      const plan = new Array(2 * T_PLAN);
+      for (let j = 0; j < 2 * T_PLAN; j++) plan[j] = gauss(rnd, 0.0, SIGMA0);
+      const path = rollout(ox, oy, plan, walls, 1.0), c = cost(path);
+      if (keep) paths.push(path);
+      if (c < bestCost) { bestCost = c; bestPlan = plan; bestIndex = i; }
+      if ((i + 1) % N_CAND === 0) curve.push(bestCost);
+    }
+    return { plan: bestPlan, best_index: bestIndex, curve, paths };
+  }
+
+  // True if a predicted path crosses the wall's line upwards inside the imagined opening.
+  function crossesGap(path) {
+    for (let i = 0; i + 1 < path.length; i++) {
+      const x0 = path[i][0], y0 = path[i][1], x1 = path[i + 1][0], y1 = path[i + 1][1];
+      if (y0 < WALL[2] && WALL[2] <= y1) {
+        const x = x0 + (x1 - x0) * (WALL[2] - y0) / (y1 - y0);
+        if (GAP[0] <= x && x <= GAP[1]) return true;
+      }
+    }
+    return false;
+  }
+
+  // Where a path first crosses the wall's line from below: "right" or "left" of the wall, or "none".
+  function route(path) {
+    for (let i = 0; i + 1 < path.length; i++) {
+      const x0 = path[i][0], y0 = path[i][1], x1 = path[i + 1][0], y1 = path[i + 1][1];
+      if (y0 < WALL[2] && WALL[2] <= y1) {
+        const x = x0 + (x1 - x0) * (WALL[2] - y0) / (y1 - y0);
+        return x > (WALL[0] + WALL[1]) / 2 ? "right" : "left";
+      }
+    }
+    return "none";
+  }
+
+  // The object's centre against the lower face of the real wall.
+  function atWall(x, y) {
+    const face = WALL[2] - WALL[3] / 2 - R;
+    return face - 0.01 < y && y < face + 0.01 && WALL[0] - R < x && x < WALL[1] + R;
+  }
+
+  // The paired comparison for run seed s. Both controllers execute the first push of
+  // firstPlan. The blind one executes the rest of it. The other replans before each
+  // later push with the seed of (s, t, 0), up to EXTENDED pushes. Success is the first
+  // entry within SUCCESS of the goal, checked after every push.
+  function paired(s, gain, modelWalls, firstPlan, detail) {
+    const blind = rollout(START[0], START[1], firstPlan, TRUE_WALLS, gain);
+    let blindEntry = null, blindAtWall = false;
+    for (let t = 1; t <= T_PLAN; t++) {
+      if (blindEntry === null && dist(blind[t][0], blind[t][1]) <= SUCCESS) blindEntry = t;
+      if (atWall(blind[t][0], blind[t][1])) blindAtWall = true;
+    }
+    let ox = START[0], oy = START[1], plan = firstPlan, entry = null;
+    const path = [[ox, oy]], plans = [], aims = [];
+    for (let t = 0; t < EXTENDED; t++) {
+      if (t > 0) plan = cem(ox, oy, seed32(s, t, 0), modelWalls, SIGMA0).plan;
+      const predicted = rollout(ox, oy, plan, modelWalls, 1.0);
+      aims.push(crossesGap(predicted));
+      const made = { first_push: [plan[0], plan[1]], predicted_next: [predicted[1][0], predicted[1][1]],
+                     predicted_end: dist(predicted[T_PLAN][0], predicted[T_PLAN][1]) };
+      if (detail) made.plan_path = predicted;
+      plans.push(made);
+      const p = step(ox, oy, plan[0], plan[1], TRUE_WALLS, gain);
+      ox = p[0]; oy = p[1];
+      path.push(p);
+      if (dist(ox, oy) <= SUCCESS) { entry = t + 1; break; }
+    }
+    const predicted0 = rollout(START[0], START[1], firstPlan, modelWalls, 1.0);
+    return {
+      blind: { path: blind, pred_end: dist(predicted0[T_PLAN][0], predicted0[T_PLAN][1]),
+               real_end: dist(blind[T_PLAN][0], blind[T_PLAN][1]), entry: blindEntry, at_wall: blindAtWall },
+      replan: { path, entry, searches: path.length - 1, plans, aims, end: dist(ox, oy), ends_at_wall: atWall(ox, oy) },
+    };
+  }
+
+  // Stage 1: plan A pushes straight at the goal ten times, plan B goes round the right end.
+  function handPlans() {
+    const a = [];
+    for (let t = 0; t < T_PLAN; t++) a.push(0.0, AMAX);
+    let b = [], here = START;
+    for (const via of [[0.72, 0.40], [0.72, 0.60], GOAL]) {
+      const dx = via[0] - here[0], dy = via[1] - here[1];
+      const pushes = Math.max(1, Math.ceil(Math.sqrt(dx * dx + dy * dy) / AMAX - 1e-9));
+      for (let i = 0; i < pushes; i++) b.push(dx / pushes, dy / pushes);
+      here = via;
+    }
+    while (b.length < 2 * T_PLAN) b.push(0.0);
+    b = b.slice(0, 2 * T_PLAN);
+    const out = {};
+    for (const [name, plan] of [["A", a], ["B", b]]) {
+      const path = rollout(START[0], START[1], plan, TRUE_WALLS, 1.0);
+      let moving = 0;
+      for (let t = 0; t < T_PLAN; t++) if (path[t + 1][0] !== path[t][0] || path[t + 1][1] !== path[t][1]) moving += 1;
+      out[name] = { plan, path, after_one: dist(path[1][0], path[1][1]), end: dist(path[T_PLAN][0], path[T_PLAN][1]),
+                    cost: cost(path), moving_pushes: moving };
+    }
+    return out;
+  }
+
+  // Everything the checks compare for one run seed, with the keys of the fixtures.
+  function oneSeed(s) {
+    const found = cem(START[0], START[1], seed32(s, 0, 0), TRUE_WALLS, SIGMA0);
+    const path = rollout(START[0], START[1], found.plan, TRUE_WALLS, 1.0);
+    const shot = randomShooting(START[0], START[1], seed32(s, 0, 1), TRUE_WALLS, false);
+    const shotPath = rollout(START[0], START[1], shot.plan, TRUE_WALLS, 1.0);
+    const trap = cem(START[0], START[1], seed32(s, 0, 0), TRUE_WALLS, SIGMA_TRAP);
+    const trapPath = rollout(START[0], START[1], trap.plan, TRUE_WALLS, 1.0);
+    const out = {
+      s,
+      search: { trace: found.trace, plan: found.plan, path, cost: cost(path), end: dist(path[T_PLAN][0], path[T_PLAN][1]), route: route(path) },
+      random: { best_index: shot.best_index, cost: cost(shotPath), end: dist(shotPath[T_PLAN][0], shotPath[T_PLAN][1]), curve: shot.curve, path: shotPath },
+      execute: paired(s, GAIN, TRUE_WALLS, found.plan, false),
+      trap: { elites_last: trap.trace[ITERS - 1].elites, mean_sigma_last: trap.trace[ITERS - 1].mean_sigma, path: trapPath,
+              end: dist(trapPath[T_PLAN][0], trapPath[T_PLAN][1]), at_wall: atWall(trapPath[T_PLAN][0], trapPath[T_PLAN][1]) },
+    };
+    if (s < GAP_SEEDS) {
+      const gapPlan = cem(START[0], START[1], seed32(s, 0, 0), GAP_WALLS, SIGMA0).plan;
+      out.gap = paired(s, 1.0, GAP_WALLS, gapPlan, false);
+      out.gap.plan = gapPlan;
+    }
+    return out;
+  }
+
+  function median(values) {
+    const v = values.slice().sort((a, b) => a - b), n = v.length;
+    return n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2;
+  }
+
+  // The first and third quartiles: position q * (n - 1) in the sorted values, interpolated.
+  function quartiles(values) {
+    const v = values.slice().sort((a, b) => a - b), m = v.length - 1, out = [];
+    for (const i of [1, 3]) {
+      const j = Math.floor(i * m / 4), delta = i * m - j * 4;
+      out.push((v[j] * (4 - delta) + v[Math.min(j + 1, m)] * delta) / 4);
+    }
+    return out;
+  }
+
+  // The summaries over all run seeds, and the two seeds the page opens on.
+  function summarize(rows) {
+    const count = test => rows.reduce((n, r) => n + (test(r) ? 1 : 0), 0);
+    const cemEnd = rows.map(r => r.search.end), shotEnd = rows.map(r => r.random.end);
+    const blindEnd = rows.map(r => r.execute.blind.real_end), entry = rows.map(r => r.execute.replan.entry);
+    const entry10 = entry.filter(e => e !== null && e <= LIMIT), entry16 = entry.filter(e => e !== null);
+    const missed = rows.filter(r => !(r.execute.replan.entry !== null && r.execute.replan.entry <= LIMIT))
+      .map(r => dist(r.execute.replan.path[LIMIT][0], r.execute.replan.path[LIMIT][1]));
+    const effort = entry.map(e => e !== null ? Math.min(e, LIMIT) : LIMIT);
+    const counted = entry.map(e => e !== null && e <= LIMIT ? e : LIMIT + 1);
+    const qCem = quartiles(cemEnd), qShot = quartiles(shotEnd), qBlind = quartiles(blindEnd), qEntry = quartiles(counted);
+    const inside = (value, q) => q[0] <= value && value <= q[1];
+    let opening = null, extra = null;
+    for (const r of rows) {
+      if (opening === null && inside(cemEnd[r.s], qCem) && inside(shotEnd[r.s], qShot) && inside(blindEnd[r.s], qBlind) && inside(counted[r.s], qEntry)) opening = r.s;
+      if (extra === null && r.execute.replan.entry !== null && r.execute.replan.entry > LIMIT) extra = r.s;
+    }
+    const gap = rows.filter(r => r.gap).map(r => r.gap), gapAims = [];
+    for (const g of gap) for (const a of g.replan.aims) gapAims.push(a);
+    const trapEnd = rows.map(r => r.trap.end);
+    return {
+      seeds: [0, rows.length - 1],
+      stage2: {
+        plans_scored_per_search: N_SHOOT,
+        cem_end_median: median(cemEnd), cem_within: cemEnd.filter(d => d <= SUCCESS).length,
+        random_end_median: median(shotEnd), random_within: shotEnd.filter(d => d <= SUCCESS).length,
+        cem_nearer: count(r => r.search.end < r.random.end), cem_cost_lower: count(r => r.search.cost < r.random.cost),
+        cem_right: count(r => r.search.route === "right"), cem_left: count(r => r.search.route === "left"),
+        cem_none: count(r => r.search.route === "none"), cem_none_seeds: rows.filter(r => r.search.route === "none").map(r => r.s),
+      },
+      stage3: {
+        gain: GAIN, limit: LIMIT,
+        blind_pred_end_median: median(rows.map(r => r.execute.blind.pred_end)),
+        blind_real_end_median: median(blindEnd), blind_real_end_min: Math.min(...blindEnd),
+        blind_enters: count(r => r.execute.blind.entry !== null), blind_at_wall: count(r => r.execute.blind.at_wall),
+        replan_enters_10: entry10.length, replan_entry_median_10: entry10.length ? median(entry10) : null,
+        replan_entry_max_10: entry10.length ? Math.max(...entry10) : null,
+        replan_missed: missed.length, replan_missed_median: missed.length ? median(missed) : null,
+        replan_missed_max: missed.length ? Math.max(...missed) : null,
+        replan_effort_median: median(effort),
+        replan_enters_16: entry16.length, replan_entry_median_16: entry16.length ? median(entry16) : null,
+        replan_entry_max_16: entry16.length ? Math.max(...entry16) : null,
+      },
+      rule: { quartiles: { cem_end: qCem, random_end: qShot, blind_end: qBlind, entry_push: qEntry }, opening_seed: opening, extra_time_seed: extra },
+      trap: { sigma0: SIGMA_TRAP, end_min: Math.min(...trapEnd), end_median: median(trapEnd), end_max: Math.max(...trapEnd), at_wall: count(r => r.trap.at_wall) },
+      gap: {
+        seeds: [0, gap.length - 1],
+        shared_crosses: gap.filter(g => g.replan.aims[0]).length,
+        pred_end_median: median(gap.map(g => g.blind.pred_end)), blind_real_end_median: median(gap.map(g => g.blind.real_end)),
+        replan_enters_10: gap.filter(g => g.replan.entry !== null && g.replan.entry <= LIMIT).length,
+        replan_enters_16: gap.filter(g => g.replan.entry !== null).length,
+        replan_end_median: median(gap.map(g => g.replan.end)),
+        plans_acted_on: gapAims.length, plans_through_gap: gapAims.filter(a => a).length,
+        ends_at_wall: gap.filter(g => g.replan.ends_at_wall).length,
+      },
+    };
+  }
+
+  return { R, START, GOAL, AMAX, T_PLAN, N_CAND, K_ELITE, ITERS, SIGMA0, SIGMA_TRAP, SIGMA_FLOOR, W_FINAL, SUCCESS, LIMIT, EXTENDED,
+           GAIN, N_SHOOT, WALL, GAP, SEEDS, GAP_SEEDS, TRUE_WALLS, GAP_WALLS,
+           mulberry32, seed32, gauss, dist, step, rollout, cost, cemStart, cemIterate, cem, randomShooting, crossesGap, route, atWall,
+           paired, handPlans, oneSeed, median, quartiles, summarize };
+})();
+// The seed the page opens on and the seed of the reserve on extra time. Both come from the
+// rule in cem_push_fixtures_0.json, and the parity check recomputes them with this code.
+const OPENING_SEED = 19, EXTRA_TIME_SEED = 0;
+// </core>
+
+// ------------------------------------------------------------------ the page
+(() => {
+  "use strict";
+  const C = Core, $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+  const STAGES = ["candidates", "search", "execute", "trap", "gap"];
+  const TITLE = {
+    candidates: "Two plans of ten pushes, written by hand",
+    search: "CEM against random shooting",
+    execute: "One plan, executed blind or with replanning",
+    trap: "CEM with a narrow initial spread",
+    gap: "A model that imagines an opening in the wall",
+  };
+  const LEDE = {
+    candidates: "Each plan is ten pushes. The large arrow is its first push.",
+    search: "Each search scores 1,000 plans of ten pushes through the model.",
+    execute: "Both controllers start from the same plan and make the same first push.",
+    trap: "σ<sub>CEM</sub> starts at 0.03 m.",
+    gap: "The model predicts an opening in a solid wall.",
+  };
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // What the stage shows. kOpen and kReplan count the pushes each controller has executed;
+  // kReplan is null until the replanning controller has been shown. searched is the option
+  // of stages 3 and R2 that draws the plans a search sampled, behind the plan it returned.
+  const st = { stage: "candidates", seed: OPENING_SEED, paths: false, iter: 0, random: false, sigma0: C.SIGMA0,
+               run: "open", kOpen: 0, kReplan: null, limit: C.LIMIT, searched: false };
+  const cache = { search: null, shoot: null, exec: null, searched: null };
+  let timer = null, booting = true;
+
+  const fm = (v, d) => v.toFixed(d === undefined ? 3 : d).replace("-", "−");
+  const metres = v => fm(v) + " m";
+  const thousands = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const X = x => (1000 * x).toFixed(1), Y = y => (1000 * (1 - y)).toFixed(1);
+  const pointList = path => path.map(p => X(p[0]) + "," + Y(p[1])).join(" ");
+  const manyPaths = paths => paths.map(path => "M" + path.map(p => X(p[0]) + " " + Y(p[1])).join("L")).join("");
+
+  function el(name, attrs, parent, text) {
+    const e = document.createElementNS(NS, name);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  const clear = g => { while (g.firstChild) g.removeChild(g.firstChild); };
+  function setText(id, text) {
+    const e = $(id);
+    if (e.textContent !== text) {
+      e.textContent = text;
+      if (e.tagName === "TD" && !reduced && !booting) { e.classList.add("changed"); setTimeout(() => e.classList.remove("changed"), 700); }
+    }
+  }
+
+  // ------------------------------------------------------------ computation
+  function searchData() {
+    const key = st.seed + "|" + st.sigma0;
+    if (!cache.search || cache.search.key !== key) {
+      cache.search = { key, c: C.cemStart(C.START[0], C.START[1], C.seed32(st.seed, 0, 0), C.TRUE_WALLS, st.sigma0), iters: [] };
+    }
+    while (cache.search.iters.length < st.iter) cache.search.iters.push(C.cemIterate(cache.search.c));
+    return cache.search;
+  }
+  function shootData() {
+    if (!cache.shoot || cache.shoot.key !== st.seed) {
+      const shot = C.randomShooting(C.START[0], C.START[1], C.seed32(st.seed, 0, 1), C.TRUE_WALLS, true);
+      const path = C.rollout(C.START[0], C.START[1], shot.plan, C.TRUE_WALLS, 1.0);
+      cache.shoot = { key: st.seed, shot, path, cost: C.cost(path), end: C.dist(path[C.T_PLAN][0], path[C.T_PLAN][1]) };
+    }
+    return cache.shoot;
+  }
+  function execData() {
+    const gap = st.stage === "gap", key = st.seed + "|" + (gap ? "gap" : "execute");
+    if (!cache.exec || cache.exec.key !== key) {
+      const walls = gap ? C.GAP_WALLS : C.TRUE_WALLS, gain = gap ? 1.0 : C.GAIN;
+      const first = C.cem(C.START[0], C.START[1], C.seed32(st.seed, 0, 0), walls, C.SIGMA0).plan;
+      cache.exec = { key, first, run: C.paired(st.seed, gain, walls, first, true) };
+    }
+    return cache.exec;
+  }
+  // Search j of the run shown, run again with its iterations kept: the search before push
+  // j + 1, from the position observed after push j, with the seed that paired() gave it.
+  // Its final mean is the plan the controller acted on.
+  function searchedData(j) {
+    const exec = execData(), key = exec.key + "|" + j;
+    if (!cache.searched || cache.searched.key !== key) {
+      const from = exec.run.replan.path[j];
+      const c = C.cemStart(from[0], from[1], C.seed32(st.seed, j, 0), st.stage === "gap" ? C.GAP_WALLS : C.TRUE_WALLS, C.SIGMA0), iters = [];
+      for (let it = 0; it < C.ITERS; it++) iters.push(C.cemIterate(c));
+      cache.searched = { key, iters };
+    }
+    return cache.searched;
+  }
+  // The pushes the replanning controller executes within the limit shown.
+  function replanEnd(run) {
+    const e = run.replan.entry;
+    if (e !== null && e <= st.limit) return e;
+    return Math.min(st.limit, run.replan.path.length - 1);
+  }
+
+  // ----------------------------------------------------------------- drawing
+  // The wall, the goal and the scale. The labels go on a layer above every path, and the
+  // wall's label takes the side of the wall that the shown paths leave free.
+  function drawStatic(pathsShown) {
+    const g = $("g-static"), top = $("g-top");
+    clear(g); clear(top);
+    let leftBusy = false, rightBusy = false;
+    for (const path of pathsShown || []) for (const p of path) {
+      if (p[1] > 0.40 && p[1] < 0.60) { if (p[0] < 0.34) leftBusy = true; if (p[0] > 0.66) rightBusy = true; }
+    }
+    const left = leftBusy && !rightBusy;        // true when the label must go to the right of the wall
+    el("line", { x1: 60, y1: 955, x2: 160, y2: 955, stroke: "#64748b", "stroke-width": 4 }, top);
+    el("line", { x1: 60, y1: 945, x2: 60, y2: 965, stroke: "#64748b", "stroke-width": 4 }, top);
+    el("line", { x1: 160, y1: 945, x2: 160, y2: 965, stroke: "#64748b", "stroke-width": 4 }, top);
+    el("text", { x: 176, y: 965, class: "small" }, top, "10 cm");
+    el("rect", { x: X(C.WALL[0]), y: Y(C.WALL[2] + C.WALL[3] / 2), width: 1000 * (C.WALL[1] - C.WALL[0]), height: 1000 * C.WALL[3], fill: "#1f2933" }, g);
+    if (st.stage === "gap") {
+      el("rect", { x: X(C.GAP[0]), y: Y(C.WALL[2]) - 22, width: 1000 * (C.GAP[1] - C.GAP[0]), height: 44, fill: "none", stroke: "#2f4b7c", "stroke-width": 4, "stroke-dasharray": "12 8" }, g);
+      el("text", { x: 330, y: 510, "text-anchor": "end" }, top, "wall");
+      el("text", { x: 668, y: 492, class: "small" }, top, "the model believes the");
+      el("text", { x: 668, y: 524, class: "small" }, top, "dashed part is open");
+    } else if (leftBusy && rightBusy) el("text", { x: 500, y: 552, "text-anchor": "middle" }, top, "wall");
+    else if (left) el("text", { x: 670, y: 510 }, top, "wall");
+    else el("text", { x: 330, y: 510, "text-anchor": "end" }, top, "wall");
+    el("path", { d: "M470 200H530M500 170V230", stroke: "#2f4b7c", "stroke-width": 6, fill: "none" }, g);
+    el("text", { x: 500, y: 128, "text-anchor": "middle", class: "navy" }, top, "goal");
+    if (st.stage === "execute" || st.stage === "gap") {
+      el("circle", { cx: X(C.GOAL[0]), cy: Y(C.GOAL[1]), r: 1000 * C.SUCCESS, fill: "none", stroke: "#64748b", "stroke-width": 3, "stroke-dasharray": "7 6" }, g);
+    }
+  }
+  function drawObject(p, real) {
+    const g = $("g-object");
+    clear(g);
+    el("circle", { cx: X(p[0]), cy: Y(p[1]), r: 1000 * C.R, fill: real ? "#fbeff1" : "#e8eef7", stroke: real ? "#d1495b" : "#2f4b7c", "stroke-width": 5 }, g);
+  }
+  function dots(g, path, from, colour, r) {
+    for (let i = from; i < path.length; i++) el("circle", { cx: X(path[i][0]), cy: Y(path[i][1]), r: r || 8, fill: colour }, g);
+  }
+  function arrow(g, a, b, colour, head, width) {
+    el("line", { x1: X(a[0]), y1: Y(a[1]), x2: X(b[0]), y2: Y(b[1]), stroke: colour, "stroke-width": width || 8, "marker-end": "url(#" + head + ")" }, g);
+  }
+  function commandStrip(plan) {
+    let html = "";
+    for (let t = 0; t < C.T_PLAN; t++) {
+      const ax = plan[2 * t], ay = plan[2 * t + 1];
+      if (Math.sqrt(ax * ax + ay * ay) < 1e-9) html += '<svg class="cmd" viewBox="-10 -10 20 20" aria-hidden="true"><circle r="2.2"/></svg>';
+      else html += '<svg class="cmd" viewBox="-10 -10 20 20" aria-hidden="true"><path d="M-7,0H7M2.5,-4.5L7,0L2.5,4.5" transform="rotate(' + (-Math.atan2(ay, ax) * 180 / Math.PI).toFixed(1) + ')"/></svg>';
+    }
+    return html;
+  }
+
+  function renderCandidates() {
+    const hand = C.handPlans(), plans = $("g-plans"), labels = $("g-labels");
+    for (const id of ["g-shoot", "g-samples", "g-elites", "g-plans", "g-real", "g-labels"]) clear($(id));
+    for (const [name, colour, head, off] of [["A", "#2f4b7c", "head-navy", [-0.055, -0.01]], ["B", "#1b998b", "head-teal", [0.05, -0.02]]]) {
+      const path = hand[name].path;
+      if (st.paths) {
+        el("polyline", { points: pointList(path), fill: "none", stroke: colour, "stroke-width": 5, "stroke-linejoin": "round" }, plans);
+        dots(plans, path, 1, colour, 8);
+      }
+      arrow(plans, path[0], path[1], colour, head, 9);
+      el("text", { x: X(path[1][0] + off[0]), y: Y(path[1][1] + off[1]), "text-anchor": "middle", class: name === "A" ? "navy" : "teal" }, labels, name);
+    }
+    if (st.paths) {
+      const stop = hand.A.path[C.T_PLAN];
+      el("circle", { cx: X(stop[0]), cy: Y(stop[1]), r: 1000 * C.R, fill: "none", stroke: "#2f4b7c", "stroke-width": 4, "stroke-dasharray": "10 8" }, plans);
+      el("text", { x: X(stop[0] - 0.06), y: Y(stop[1] - 0.012), "text-anchor": "end", class: "small" }, labels, "A stops here");
+    }
+    drawStatic(st.paths ? [hand.A.path, hand.B.path] : []);
+    drawObject(C.START, false);
+    $("cand-a-cmd").innerHTML = commandStrip(hand.A.plan);
+    $("cand-b-cmd").innerHTML = commandStrip(hand.B.plan);
+    // Before the reveal the line under the table gives the commands only; what happens at the wall waits for the paths.
+    setText("cand-line", st.paths
+      ? "A stops against the wall. B goes round the right end of the wall, reaches the goal and then rests."
+      : "A: ten pushes straight up, towards the goal. B: two pushes up and to the right, two up, two up and to the left, then four rests.");
+    // The distances after one push wait for the reveal too, so that the vote is on the complete plans.
+    setText("ro-a-one", st.paths ? metres(hand.A.after_one) : "—");
+    setText("ro-b-one", st.paths ? metres(hand.B.after_one) : "—");
+    setText("ro-a-end", st.paths ? metres(hand.A.end) : "—");
+    setText("ro-b-end", st.paths ? metres(hand.B.end) : "—");
+    setText("ro-a-cost", st.paths ? metres(hand.A.cost) : "—");
+    setText("ro-b-cost", st.paths ? metres(hand.B.cost) : "—");
+    $("btn-paths").disabled = st.paths;
+    $("live").textContent = st.paths
+      ? "Through the model, plan A ends " + metres(hand.A.end) + " from the goal and plan B " + metres(hand.B.end) + ". After one push alone, plan A was " + metres(hand.A.after_one) + " from the goal and plan B " + metres(hand.B.after_one) + "."
+      : "Two plans of ten pushes each. Their distances to the goal are shown with their paths.";
+  }
+
+  function renderSearch() {
+    const data = searchData(), it = st.iter > 0 ? data.iters[st.iter - 1] : null;
+    for (const id of ["g-shoot", "g-samples", "g-elites", "g-plans", "g-real", "g-labels"]) clear($(id));
+    $("side-search").classList.toggle("trap", st.stage === "trap");
+    let shoot = null;
+    if (st.random && st.stage === "search") {
+      shoot = shootData();
+      el("path", { d: manyPaths(shoot.shot.paths), fill: "none", stroke: "#64748b", "stroke-width": 1.6, opacity: 0.1 }, $("g-shoot"));
+    }
+    if (it) {
+      el("path", { d: manyPaths(it.paths), fill: "none", stroke: "#64748b", "stroke-width": 2.4, opacity: 0.38 }, $("g-samples"));
+      el("path", { d: manyPaths(it.elites.map(i => it.paths[i])), fill: "none", stroke: "#1b998b", "stroke-width": 4.5, opacity: 0.9 }, $("g-elites"));
+    }
+    if (shoot) {
+      el("polyline", { points: pointList(shoot.path), fill: "none", stroke: "#e0a100", "stroke-width": 9, "stroke-linejoin": "round" }, $("g-plans"));
+      dots($("g-plans"), shoot.path, 1, "#e0a100", 9);
+    }
+    if (it) {
+      el("polyline", { points: pointList(it.mean_path), fill: "none", stroke: "#2f4b7c", "stroke-width": 9, "stroke-linejoin": "round" }, $("g-plans"));
+      dots($("g-plans"), it.mean_path, 1, "#2f4b7c", 9);
+    }
+    drawStatic((it ? [it.mean_path] : []).concat(shoot ? [shoot.path] : []));
+    drawObject(C.START, false);
+    const items = $("algo").children;
+    for (let i = 0; i < items.length; i++) items[i].classList.toggle("on", st.iter >= C.ITERS ? i === 4 : st.iter > 0 && i < 4);
+    setText("ro-iter", String(st.iter));
+    setText("ro-scored", thousands(st.iter * C.N_CAND));
+    setText("ro-end", it ? metres(it.mean_end) : "—");
+    setText("ro-cost", it ? metres(it.mean_cost) : "—");
+    setText("ro-sigma", metres(it ? it.mean_sigma : st.sigma0));
+    setText("ro-rs-scored", shoot ? thousands(C.N_SHOOT) : "—");
+    setText("ro-rs-end", shoot ? metres(shoot.end) : "—");
+    setText("ro-rs-cost", shoot ? metres(shoot.cost) : "—");
+    setText("ro-rs-sigma", shoot ? "fixed at " + metres(C.SIGMA0) : "—");
+    $("btn-next-iter").disabled = $("btn-run-iter").disabled = st.iter >= C.ITERS;
+    $("btn-random").disabled = st.random;
+    drawPlot(data, shoot);
+    $("live").textContent = "CEM, iteration " + st.iter + " of 10" + (it ? ": the mean plan ends " + metres(it.mean_end) + " from the goal." : ".")
+      + (shoot ? " Random shooting's best plan ends " + metres(shoot.end) + " from the goal." : "");
+  }
+
+  function drawPlot(data, shoot) {
+    const plot = $("plot");
+    clear(plot);
+    const x0 = 44, x1 = 628, y0 = 78, y1 = 14;
+    let top = 4.5;
+    for (let i = 0; i < st.iter; i++) top = Math.max(top, data.iters[i].mean_cost);
+    if (shoot) for (const v of shoot.shot.curve) top = Math.max(top, v);
+    top = Math.ceil(top);
+    const px = n => x0 + (x1 - x0) * n / C.N_SHOOT, py = v => y0 - (y0 - y1) * v / top;
+    el("line", { x1: x0, y1: y0, x2: x1, y2: y0, stroke: "#94a3b8", "stroke-width": 1 }, plot);
+    el("line", { x1: x0, y1: y0, x2: x0, y2: y1, stroke: "#94a3b8", "stroke-width": 1 }, plot);
+    el("text", { x: x0 - 6, y: y0 + 4, "text-anchor": "end" }, plot, "0");
+    el("text", { x: x0 - 6, y: y1 + 4, "text-anchor": "end" }, plot, top + " m");
+    el("text", { x: 4, y: 50 }, plot, "cost");
+    el("text", { x: x0, y: 93, "text-anchor": "middle" }, plot, "0");
+    el("text", { x: x1, y: 93, "text-anchor": "end" }, plot, "1,000 plans scored");
+    if (shoot) {
+      const pts = shoot.shot.curve.map((v, i) => px(100 * (i + 1)).toFixed(1) + "," + py(v).toFixed(1));
+      el("polyline", { points: pts.join(" "), fill: "none", stroke: "#e0a100", "stroke-width": 2.5 }, plot);
+      shoot.shot.curve.forEach((v, i) => el("circle", { cx: px(100 * (i + 1)).toFixed(1), cy: py(v).toFixed(1), r: 3, fill: "#e0a100" }, plot));
+      el("text", { x: x1 - 4, y: py(Math.max(...shoot.shot.curve.slice(4))) - 6, "text-anchor": "end", fill: "#8a6400" }, plot, "random shooting, best so far");
+    }
+    if (st.iter > 0) {
+      const pts = [];
+      for (let i = 0; i < st.iter; i++) pts.push(px(100 * (i + 1)).toFixed(1) + "," + py(data.iters[i].mean_cost).toFixed(1));
+      el("polyline", { points: pts.join(" "), fill: "none", stroke: "#2f4b7c", "stroke-width": 2.5 }, plot);
+      for (let i = 0; i < st.iter; i++) el("circle", { cx: px(100 * (i + 1)).toFixed(1), cy: py(data.iters[i].mean_cost).toFixed(1), r: 3, fill: "#2f4b7c" }, plot);
+      el("text", { x: px(100 * st.iter) + 7, y: py(data.iters[st.iter - 1].mean_cost) + (st.iter >= C.ITERS ? 15 : 4), "text-anchor": st.iter >= 8 ? "end" : "start", fill: "#2f4b7c" }, plot, "CEM, mean plan");
+    }
+  }
+
+  function renderExecute() {
+    const data = execData(), run = data.run, gap = st.stage === "gap";
+    const endR = replanEnd(run);
+    if (st.kReplan !== null) st.kReplan = Math.min(st.kReplan, endR);
+    st.kOpen = Math.min(st.kOpen, C.T_PLAN);
+    const kR = st.kReplan, kO = st.kOpen;
+    for (const id of ["g-shoot", "g-samples", "g-elites", "g-plans", "g-real", "g-labels"]) clear($(id));
+    const plans = $("g-plans"), real = $("g-real");
+    // A plan's predicted path is drawn up to its first position inside the goal region, where the success test would stop it.
+    const dashed = path => {
+      let last = path.length - 1;
+      for (let i = 1; i < path.length; i++) if (C.dist(path[i][0], path[i][1]) <= C.SUCCESS) { last = i; break; }
+      el("polyline", { points: pointList(path.slice(0, last + 1)), fill: "none", stroke: "#2f4b7c", "stroke-width": 5, "stroke-dasharray": "14 10", "stroke-linejoin": "round" }, plans);
+    };
+    const ring = p => el("circle", { cx: X(p[0]), cy: Y(p[1]), r: 1000 * C.R, fill: "none", stroke: "#2f4b7c", "stroke-width": 4 }, plans);
+    const realPath = path => { el("polyline", { points: pointList(path), fill: "none", stroke: "#d1495b", "stroke-width": 7, "stroke-linejoin": "round" }, real); dots(real, path, 0, "#d1495b", 8); };
+    // The option draws the last iteration of one search as stage 2 draws it: the 100 sampled
+    // plans and the ten elites. Blind, that is the only search. With replanning it is the latest one: the search for
+    // the next push or, once the run has stopped, the search before the last push, whose
+    // plan is then drawn again.
+    let here, shown = null;
+    if (st.run === "open") {
+      const predicted = run.replan.plans[0].plan_path;
+      if (st.searched) shown = 0;
+      dashed(predicted);
+      if (kO > 0) ring(predicted[kO]);
+      realPath(run.blind.path.slice(0, kO + 1));
+      here = run.blind.path[kO];
+    } else {
+      const k = kR === null ? 0 : kR;
+      if (st.searched) shown = Math.min(k, endR - 1);
+      if (k < endR) dashed(run.replan.plans[k].plan_path);
+      else if (shown !== null) dashed(run.replan.plans[shown].plan_path);
+      if (k > 0) ring(run.replan.plans[k - 1].predicted_next);
+      realPath(run.replan.path.slice(0, k + 1));
+      here = run.replan.path[k];
+    }
+    if (shown !== null) {
+      const last = searchedData(shown).iters[C.ITERS - 1];
+      el("path", { d: manyPaths(last.paths), fill: "none", stroke: "#64748b", "stroke-width": 2.4, opacity: 0.38 }, $("g-samples"));
+      el("path", { d: manyPaths(last.elites.map(i => last.paths[i])), fill: "none", stroke: "#1b998b", "stroke-width": 4, opacity: 0.9 }, $("g-elites"));
+    }
+    for (const li of $("key-execute").querySelectorAll(".searched")) li.hidden = shown === null;
+    $("btn-searched").setAttribute("aria-pressed", String(st.searched));
+    drawStatic([st.run === "open" ? run.blind.path.slice(0, kO + 1) : run.replan.path.slice(0, (kR === null ? 0 : kR) + 1), run.replan.plans[0].plan_path]);
+    drawObject(here, true);
+    $("exec-error").textContent = gap
+      ? "The model predicts a gap from x = 0.40 m to 0.60 m. In the simulation the wall is solid and pushes have full strength."
+      : "The model predicts 100% of each commanded push. In the simulation the object moves only 70% in free space, a 30% shortfall.";
+    const entered = (entry, k, done) => entry !== null && entry <= k ? "at push " + entry : (done ? "no" : "not yet");
+    setText("ro-blind-push", kO + " of " + C.T_PLAN);
+    setText("ro-blind-dist", metres(C.dist(run.blind.path[kO][0], run.blind.path[kO][1])));
+    setText("ro-blind-entry", entered(run.blind.entry, kO, kO >= C.T_PLAN));
+    setText("ro-blind-searches", "1");
+    setText("ro-blind-scored", thousands(C.N_SHOOT));
+    if (kR === null) {
+      for (const id of ["ro-replan-push", "ro-replan-dist", "ro-replan-entry", "ro-replan-searches", "ro-replan-scored"]) setText(id, "—");
+    } else {
+      const searches = kR < endR ? kR + 1 : kR;
+      setText("ro-replan-push", kR + " of " + st.limit);
+      setText("ro-replan-dist", metres(C.dist(run.replan.path[kR][0], run.replan.path[kR][1])));
+      setText("ro-replan-entry", entered(run.replan.entry, kR, kR >= endR));
+      setText("ro-replan-searches", String(Math.max(1, searches)));
+      setText("ro-replan-scored", thousands(Math.max(1, searches) * C.N_SHOOT));
+    }
+    const k = st.run === "open" ? kO : (kR === null ? 0 : kR), end = st.run === "open" ? C.T_PLAN : endR;
+    $("btn-blind").setAttribute("aria-pressed", String(st.run === "open"));
+    $("btn-replan").setAttribute("aria-pressed", String(st.run === "replan"));
+    $("btn-next-push").disabled = $("btn-run-push").disabled = k >= end;
+    // The caption says what the controller shown is doing, and why it has stopped once it has.
+    let line;
+    if (st.run === "open") {
+      if (k < end) line = "The controller executes its first plan without checking the object’s position.";
+      else if (run.blind.entry !== null) line = "The controller executed all ten pushes. The object entered the goal region at push " + run.blind.entry + ".";
+      else line = "After all ten pushes without feedback, the object is still outside the goal region.";
+    } else if (k < end) line = "After each push the controller observes the new position and plans again. Dashes show the new plan.";
+    else if (run.replan.entry !== null && run.replan.entry <= k) line = "The object entered the goal region on push " + k + ". Replanning stopped.";
+    else line = "The object remains outside the goal region after " + st.limit + " pushes.";
+    if (shown !== null) {
+      if (st.run === "open") line += " Grey and teal show the final search iteration.";
+      else if (k < end) line += " Grey and teal show the final search iteration.";
+      else line += " Grey and teal show the last search before push " + k + ".";
+    }
+    $("exec-line").textContent = line;
+    $("live").textContent = (st.run === "open" ? "Executed blind" : "With replanning") + ", after " + k + " pushes the object is "
+      + metres(C.dist(here[0], here[1])) + " from the goal." + (shown !== null ? " The sampled plans and the elites of one search are shown." : "");
+  }
+
+  // ------------------------------------------------------------------- state
+  // The reset state of the stage. Reset keeps the run seed and the push limit that a link set;
+  // a tab opens the stage with its own defaults.
+  function resetStage(keep) {
+    st.paths = false; st.iter = 0; st.random = false; st.searched = false;
+    st.sigma0 = st.stage === "trap" ? C.SIGMA_TRAP : C.SIGMA0;
+    st.run = st.stage === "gap" ? "replan" : "open";
+    st.kOpen = st.stage === "gap" ? C.T_PLAN : 0;
+    st.kReplan = st.stage === "gap" ? 0 : null;
+    if (!keep) { st.seed = OPENING_SEED; st.limit = st.stage === "gap" ? C.EXTENDED : C.LIMIT; }
+  }
+  function readUrl() {
+    const hash = window.location.hash.replace("#", "");
+    st.stage = STAGES.indexOf(hash) >= 0 ? hash : "candidates";
+    resetStage(false);
+    // A blob URL can store the current preset only in its fragment and history entry.
+    const page = new URL(window.location.href);
+    const p = page.protocol === "blob:" ? new URLSearchParams(history.state?.cem) : page.searchParams;
+    const seed = p.get("cem.seed");
+    if (seed !== null && /^\d{1,2}$/.test(seed)) st.seed = Number(seed);
+    if (p.get("cem.paths") === "on") st.paths = true;
+    const iter = p.get("cem.iter");
+    if (iter !== null && /^\d{1,2}$/.test(iter) && Number(iter) <= C.ITERS) st.iter = Number(iter);
+    // Random shooting belongs to the search stage, and the spread is fixed by the stage:
+    // 0.15 m at #search and 0.03 m at #trap, whatever cem.sigma0 says.
+    if (p.get("cem.method") === "random" && st.stage === "search") st.random = true;
+    if (p.get("cem.search") === "on" && (st.stage === "execute" || st.stage === "gap")) st.searched = true;
+    const limit = p.get("cem.limit");
+    if (limit === "16") st.limit = C.EXTENDED; else if (limit === "10") st.limit = C.LIMIT;
+    const run = p.get("cem.run");
+    if (run === "open" || run === "replan") st.run = run;
+    // cem.push counts the pushes of the controller shown; cem.also, when present, those of the other one.
+    const count = key => { const v = p.get(key); return v !== null && /^\d{1,2}$/.test(v) && Number(v) <= C.EXTENDED ? Number(v) : null; };
+    const k = count("cem.push") === null ? 0 : count("cem.push"), also = count("cem.also");
+    if (st.run === "open") { st.kOpen = Math.min(k, C.T_PLAN); st.kReplan = also; }
+    else { st.kReplan = k; st.kOpen = also === null ? C.T_PLAN : Math.min(also, C.T_PLAN); }
+  }
+  function writeUrl() {
+    try {
+      const u = new URL(window.location.href), parts = [];
+      const put = (key, value) => parts.push(key + "=" + value);
+      if (st.seed !== OPENING_SEED) put("cem.seed", st.seed);
+      if (st.stage === "candidates") { if (st.paths) put("cem.paths", "on"); }
+      else if (st.stage === "search" || st.stage === "trap") {
+        if (st.stage === "search") put("cem.method", st.random ? "random" : "cem");
+        put("cem.iter", st.iter);
+        if (st.stage === "trap") put("cem.sigma0", "0.03");
+      } else {
+        put("cem.run", st.run);
+        if (st.run === "open") { put("cem.push", st.kOpen); if (st.kReplan !== null) put("cem.also", st.kReplan); }
+        else { put("cem.push", st.kReplan === null ? 0 : st.kReplan); if (st.kOpen !== C.T_PLAN) put("cem.also", st.kOpen); }
+        put("cem.limit", st.limit);
+        if (st.searched) put("cem.search", "on");
+      }
+      if (u.protocol === "blob:") {
+        history.replaceState({cem: parts.join("&")}, "", "#" + st.stage);
+      } else {
+        u.search = parts.join("&");
+        u.hash = st.stage;
+        history.replaceState(null, "", u.href);
+      }
+    } catch (e) { /* a page opened from disk may refuse; the page still works */ }
+  }
+
+  function render() {
+    const s = st.stage, search = s === "search" || s === "trap", exec = s === "execute" || s === "gap";
+    $("stage-title").textContent = TITLE[s];
+    $("stage-lede").innerHTML = LEDE[s];
+    for (const a of $("tabs").children) a.setAttribute("aria-current", String(a.dataset.stage === s));
+    $("side-candidates").hidden = s !== "candidates";
+    $("side-search").hidden = !search;
+    $("side-execute").hidden = !exec;
+    $("btn-paths").hidden = s !== "candidates";
+    $("btn-next-iter").hidden = $("btn-run-iter").hidden = !search;
+    $("btn-random").hidden = s !== "search";
+    $("btn-blind").hidden = $("btn-replan").hidden = $("btn-next-push").hidden = $("btn-run-push").hidden = $("btn-searched").hidden = !exec;
+    $("seed-note").textContent = s === "candidates" ? "" : "run seed " + st.seed;
+    if (s === "candidates") renderCandidates(); else if (search) renderSearch(); else renderExecute();
+    writeUrl();
+  }
+
+  function stopTimer() { if (timer !== null) { clearInterval(timer); timer = null; } }
+  function advancePush() {
+    const run = execData().run;
+    if (st.run === "open") { if (st.kOpen < C.T_PLAN) st.kOpen += 1; return st.kOpen < C.T_PLAN; }
+    const end = replanEnd(run);
+    if (st.kReplan === null) st.kReplan = 0;
+    if (st.kReplan < end) st.kReplan += 1;
+    return st.kReplan < end;
+  }
+
+  $("btn-paths").addEventListener("click", () => { st.paths = true; render(); });
+  $("btn-next-iter").addEventListener("click", () => { stopTimer(); if (st.iter < C.ITERS) st.iter += 1; render(); });
+  $("btn-run-iter").addEventListener("click", () => {
+    stopTimer();
+    if (reduced) { st.iter = C.ITERS; render(); return; }
+    timer = setInterval(() => { if (st.iter < C.ITERS) st.iter += 1; render(); if (st.iter >= C.ITERS) stopTimer(); }, 350);
+  });
+  $("btn-random").addEventListener("click", () => { st.random = true; render(); });
+  $("btn-blind").addEventListener("click", () => { stopTimer(); st.run = "open"; render(); });
+  $("btn-replan").addEventListener("click", () => { stopTimer(); st.run = "replan"; if (st.kReplan === null) st.kReplan = 0; render(); });
+  $("btn-next-push").addEventListener("click", () => { stopTimer(); advancePush(); render(); });
+  $("btn-run-push").addEventListener("click", () => {
+    stopTimer();
+    if (reduced) { while (advancePush()) { /* to the end at once */ } render(); return; }
+    timer = setInterval(() => { const more = advancePush(); render(); if (!more) stopTimer(); }, 600);
+  });
+  // The option changes the picture only, so a run that is playing goes on.
+  $("btn-searched").addEventListener("click", () => { st.searched = !st.searched; render(); });
+  $("btn-reset").addEventListener("click", () => { stopTimer(); resetStage(true); render(); });
+  // A tab adds one history entry and opens its stage with the stage's defaults. Back and Forward
+  // then read the state that the page wrote into each entry's address.
+  for (const a of $("tabs").children) a.addEventListener("click", ev => {
+    ev.preventDefault();
+    stopTimer();
+    if (a.dataset.stage === st.stage) return;
+    st.stage = a.dataset.stage;
+    resetStage(false);
+    try { window.history.pushState(null, "", "#" + st.stage); } catch (e) { /* from disk the address may stay as it is */ }
+    render();
+    window.scrollTo(0, 0);
+  });
+  window.addEventListener("popstate", () => { stopTimer(); readUrl(); render(); });
+  window.addEventListener("hashchange", () => {
+    const hash = window.location.hash.replace("#", "");
+    if (STAGES.indexOf(hash) >= 0 && hash !== st.stage) { stopTimer(); readUrl(); render(); }
+  });
+  // The page is laid out for 1280 by 600 and scales with the window, so that it fills a
+  // projector and still fits a smaller window.
+  function fit() {
+    const factor = Math.min(window.innerWidth / 1280, window.innerHeight / 600);
+    const zoom = Math.max(0.6, Math.min(3, factor));
+    document.body.style.zoom = String(zoom);
+    document.body.style.minHeight = Math.floor(window.innerHeight / zoom) + "px";
+  }
+  window.addEventListener("resize", fit);
+  fit();
+
+  readUrl();
+  render();
+  booting = false;
+})();
+</script>
+</body>
+</html>

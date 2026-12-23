@@ -17,6 +17,7 @@ Everything else about the course (assignments, announcements, grades) is on Mood
 - `slides/v2/08-deep-reinforcement-learning-part-a-support.pdf` · adapted from Sergey Levine, CS 285 (UC Berkeley)
 - `slides/v22/09-generative-models/` ([in the browser](https://oz-oguz.github.io/cs549-materials/slides/v22/09-generative-models/), with its interactive demonstrations in `slides/v22/09-generative-models/demos/`; `slides/v22/09-generative-models/demos/pusht/README.md` says how to run the PushT lab live) · adapted from Oier Mees, Robot Learning (ETH Zürich)
 - `slides/v22/10-sequence-modeling/` ([in the browser](https://oz-oguz.github.io/cs549-materials/slides/v22/10-sequence-modeling/), with its interactive demonstrations in `slides/v22/10-sequence-modeling/demos/`) · adapted from Oier Mees, Robot Learning (ETH Zürich)
+- `slides/v22/11-world-models/` ([in the browser](https://oz-oguz.github.io/cs549-materials/slides/v22/11-world-models/), with interactive demonstrations) · adapted from Oier Mees, Robot Learning (ETH Zürich)
   <!-- sections:end -->
 
 The slides' "run it live" buttons open the demonstrations. A button for a browser module opens that module on

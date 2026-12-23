@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="deck.css">
 <link rel="stylesheet" href="figures/figures_10.css">
 <script defer src="katex/katex.min.js"></script>
-<script defer src="deck.js"></script>
+<script defer src="deck.js?v=pilot1"></script>
 <script defer src="figures/figures_10.js"></script>
 </head>
 <body>
@@ -911,8 +911,8 @@ Natively multimodal
 <p></p>
 </div>
 </section>
-<section id="S28" class="level2 side" data-t="2420" data-unit="Robot actions" data-notes-demo="vla#tokens">
-<h2 class="side" data-t="2420" data-unit="Robot actions" data-notes-demo="vla#tokens">Turning continuous actions into discrete tokens</h2>
+<section id="S28" class="level2 side" data-t="2420" data-unit="Robot actions" data-notes-demo="vla#tokens" data-demo-file="vla_10/closed_loop_10.html" data-label="Compare robot runs">
+<h2 class="side" data-t="2420" data-unit="Robot actions" data-notes-demo="vla#tokens" data-demo-file="vla_10/closed_loop_10.html" data-label="Compare robot runs">Turning continuous actions into discrete tokens</h2>
 <p>The diagram shows <strong>256 bins</strong> for one action coordinate.</p>
 <ul>
 <li>RT-2 uses the coordinate’s training range.</li>
@@ -925,6 +925,115 @@ Natively multimodal
 </figure>
 <div class="credit">
 <p><a href="https://arxiv.org/abs/2307.15818">Brohan et al. (2023)</a> · <a href="https://arxiv.org/html/2406.09246v1#S3.SS2">Kim et al. (2024), §3.2</a></p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
+<section id="S28A" class="level2 pilot" data-unit="Robot actions" data-step="1">
+<h2 class="pilot" data-unit="Robot actions" data-step="1">How much does rounding change robot success?</h2>
+<div class="pilot-intro">
+One OpenVLA checkpoint · 10 LIBERO-Object tasks · 10 matched starts per task
+</div>
+<div class="pilot-panels">
+<div class="pilot-vote">
+<div class="pilot-kicker">
+Predict before comparing
+</div>
+<div class="pilot-question">
+Which command resolutions would change how often the robot succeeds?
+</div>
+<div class="pilot-bins">
+<span>Original</span><span>256 bins</span><span>64 bins</span><span>17 bins</span><span>16 bins</span><span>8 bins</span>
+</div>
+</div>
+<div class="pilot-plot">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" role="img" aria-labelledby="pilot-title pilot-desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif">
+<title id="pilot-title">Successful runs out of 100 for one robot policy, with its commands sent in seven ways</title>
+<desc id="pilot-desc">Successes of 100 matched starts, with the 95 % interval. Bins: commands rounded before sending. Original commands: 86 (78 to 91); Original, nudged (first command shifted 0.28 mm): 86 (78 to 91); Rounded to 256 bins: 85 (77 to 91); Rounded to 64 bins: 88 (80 to 93); Rounded to 17 bins: 84 (76 to 90); Rounded to 16 bins: 76 (67 to 83); Rounded to 8 bins: 53 (43 to 62). The dashed line marks the original commands at 86.</desc>
+<g id="pilot-axis" fill="#465c76" font-size="16" text-anchor="middle">
+<path d="M250.0 44V358 M326.0 44V358 M402.0 44V358 M478.0 44V358 M554.0 44V358 M630.0 44V358 M706.0 44V358" stroke="#dbe3ec"/>
+<text x="250.0" y="378">40</text>
+<text x="326.0" y="378">50</text>
+<text x="402.0" y="378">60</text>
+<text x="478.0" y="378">70</text>
+<text x="554.0" y="378">80</text>
+<text x="630.0" y="378">90</text>
+<text x="706.0" y="378">100</text>
+<text x="478" y="401">Successful runs out of 100 (axis starts at 40)</text>
+</g>
+<g id="pilot-marks" fill="none">
+<g id="pilot-mark-0"><path d="M537.8 66H641.2" stroke="#465c76" stroke-width="3"/><circle cx="599.6" cy="66" r="7" fill="#465c76" stroke="white" stroke-width="2"/></g>
+<g id="pilot-mark-again"><path d="M537.8 108H641.2" stroke="#465c76" stroke-width="3"/><circle cx="599.6" cy="108" r="7" fill="#465c76" stroke="white" stroke-width="2"/></g>
+<g id="pilot-mark-256"><path d="M529.0 158H635.3" stroke="#465c76" stroke-width="3"/><circle cx="592.0" cy="158" r="7" fill="#465c76" stroke="white" stroke-width="2"/></g>
+<g id="pilot-mark-64"><path d="M555.4 200H652.8" stroke="#465c76" stroke-width="3"/><circle cx="614.8" cy="200" r="7" fill="#465c76" stroke="white" stroke-width="2"/></g>
+<g id="pilot-mark-17"><path d="M520.4 242H629.3" stroke="#465c76" stroke-width="3"/><circle cx="584.4" cy="242" r="7" fill="#465c76" stroke="white" stroke-width="2"/></g>
+<g id="pilot-mark-16"><path d="M453.4 284H579.1" stroke="#465c76" stroke-width="3"/><circle cx="523.6" cy="284" r="7" fill="#465c76" stroke="white" stroke-width="2"/></g>
+<g id="pilot-mark-8"><path d="M275.0 326H420.9" stroke="#465c76" stroke-width="3"/><circle cx="348.8" cy="326" r="7" fill="#465c76" stroke="white" stroke-width="2"/></g>
+</g>
+<g id="pilot-highlight">
+<rect x="0" y="306" width="800" height="40" rx="4" fill="#fbeeee"/>
+<path d="M275.0 326H420.9" stroke="#991b1b" stroke-width="5"/><circle cx="348.8" cy="326" r="9" fill="#991b1b" stroke="white" stroke-width="2"/>
+<text x="432.9" y="332" font-size="16" font-weight="650" fill="#15253f">33 fewer successes</text>
+</g>
+<g id="pilot-reference">
+<path d="M599.6 44V358" stroke="#465c76" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="599.6" y="34" font-size="17" font-weight="650" fill="#15253f" text-anchor="middle">Original: 86</text>
+</g>
+<g id="pilot-labels" fill="#15253f" font-size="20">
+<text x="8" y="73">Original commands</text>
+<text x="8" y="108">Original, nudged</text><text x="8" y="126" font-size="15" fill="#465c76">first command shifted 0.28 mm</text>
+<text x="8" y="165">Rounded to 256 bins</text>
+<text x="8" y="207">Rounded to 64 bins</text>
+<text x="8" y="249">Rounded to 17 bins</text>
+<text x="8" y="291">Rounded to 16 bins</text>
+<text x="8" y="333">Rounded to 8 bins</text>
+</g>
+<g id="pilot-counts" fill="#15253f" font-size="20" font-weight="650" text-anchor="end">
+<text x="792" y="34" font-size="16" font-weight="400" fill="#465c76">Successes</text>
+<text x="792" y="73">86</text>
+<text x="792" y="115">86</text>
+<text x="792" y="165">85</text>
+<text x="792" y="207">88</text>
+<text x="792" y="249">84</text>
+<text x="792" y="291">76</text>
+<text x="792" y="333">53</text>
+</g>
+<text id="pilot-note" x="8" y="430" font-size="17" fill="#465c76">Lines: 95 % interval of each row. To judge a difference, compare the same 100 starts, not the lines.</text>
+</svg>
+</div>
+<div class="pilot-aside">
+<div class="pilot-prompt">
+<div class="pilot-kicker">
+What changed?
+</div>
+<p>We rounded the six motion coordinates before each simulator step. The gripper command stayed unchanged.</p>
+</div>
+<div class="pilot-prompt">
+<div class="pilot-kicker">
+A second comparison
+</div>
+<p>What if we only nudge the first command by 0.28 mm and leave rounding off?</p>
+</div>
+<div class="pilot-answer">
+<div class="pilot-kicker">
+8 bins
+</div>
+<div class="pilot-delta">
+−33 points
+</div>
+<p>Success fell from 86% to 53%. The other comparisons, including 16 bins, were inconclusive.</p>
+</div>
+<div class="pilot-answer">
+<div class="pilot-kicker">
+A 0.28 mm nudge
+</div>
+<p><b>86 successes again.</b> Yet <b>18 outcomes</b> flipped. The robot lost 9 successes and gained 9 others.</p>
+</div>
+</div>
+</div>
+<div class="credit">
+<p>CS 549 · OpenVLA pilot · 700 simulated runs · December 2026</p>
 </div>
 <div class="notes">
 <p></p>
