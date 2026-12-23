@@ -69,7 +69,7 @@ main {margin-top: 12px; margin-bottom: 12px}
 .ck {
   --ens: #7f43a5; --cellfill: #eaf0fb; --hi: #e2f4ef;
   --lab: 200px; --cw: 51px; --ch: 26px; --cg: 6px; --rg: 4px; --fc: 15.5px;
-  --arm: 232px; --left: 720px; --plot: 116px; --gapArms: 12px;
+  --arm: 232px; --left: 720px; --gapArms: 12px;
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px;
   height: calc(100vh - 92px); min-height: 500px; font-size: 15px;
 }
@@ -144,7 +144,6 @@ main {margin-top: 12px; margin-bottom: 12px}
 .rc-handle {position: absolute; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: transparent; z-index: 2; pointer-events: none}
 .rc-handle:enabled:hover {border: 0; box-shadow: none}
 .rc-handle:disabled {cursor: default; opacity: 1}
-.rc-plot {display: block; width: var(--left); flex: 1 1 var(--plot); min-height: var(--plot)}
 .rc-legend {display: grid; gap: 1px; font-size: 13px; color: var(--ink); line-height: 17px}
 .rc-legend div {display: flex; gap: 16px; white-space: nowrap}
 .rc-legend span {display: flex; align-items: center; gap: 5px}
@@ -174,7 +173,7 @@ main {margin-top: 12px; margin-bottom: 12px}
 @media (min-height: 1020px) and (min-width: 1500px) {
   .ck {
     --lab: 244px; --cw: 62px; --ch: 46px; --cg: 8px; --rg: 12px; --fc: 20px;
-    --arm: 284px; --left: 884px; --plot: 250px; --gapArms: 16px;
+    --arm: 284px; --left: 884px; --gapArms: 16px;
     height: calc(100vh - 116px); gap: 12px; font-size: 18px;
   }
   .ck-q {font-size: 26px}
@@ -219,6 +218,46 @@ main {margin-top: 12px; margin-bottom: 12px}
   .ck-print {display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px}
   .ck {height: auto}
 }
+
+/* Keep both time series on screen while the arms move. */
+.ck-reach {grid-template-rows: auto auto minmax(0,1fr) auto}
+.rc-heading {display:flex; align-items:center; gap:10px}
+.rc-heading h2 {margin-right:auto}
+.rc-heading button {padding:4px 11px; color:var(--teal)}
+.rc-heading button:first-of-type {background:var(--hi); border-color:#a0d5cf}
+.rc-plot {display:block; height:100%; width:100%; min-height:0; border-top:1px solid var(--line)}
+.rc-side {align-self:start}
+.rc-side p {color:var(--muted); font-size:13px; line-height:1.25}
+#rcSummary {color:var(--ink); font-size:14px; font-weight:600}
+.rc-table thead th:first-child {width:43%; text-align:left}
+.rc-table tbody th {font-size:14px}
+.rc-table td {padding-inline:2px}
+.rc-table td small {font-size:.79em}
+.rc-table td:has(small) {font-size:14px}
+.ck-reach dialog {color:var(--ink); width:min(1080px,94vw); max-height:96vh; border:1px solid var(--line); border-radius:14px; padding:20px 26px; font-size:16px; box-shadow:0 16px 70px #102d4933}
+.ck-reach dialog::backdrop {background:#112e4970}
+.ck-reach form {display:flex; justify-content:space-between; align-items:center; margin-bottom:12px}
+.rc-methods {border-collapse:collapse; width:100%; text-align:left; font-size:17px}
+.rc-methods :is(td,th) {padding:11px; border-bottom:1px solid var(--line)}
+.rc-methods thead th {background:var(--ink); color:white}
+.rc-methods tbody th {width:24%; background:var(--wash)}
+.rc-methods td:nth-child(2) {width:19%}
+.rc-methods td:nth-child(3) {width:23%}
+#rcSchedule {background:var(--hi); padding:10px; margin:14px 0}
+.rc-help {display:grid; grid-template-columns:1fr 1fr; gap:30px; margin:12px 0}
+.rc-help p {margin-top:6px}
+.ck-reach dialog h3 {font-size:17px; color:var(--teal); margin-bottom:6px}
+#rcNotes {display:flex; flex-wrap:wrap; gap:4px 16px; border-top:1px solid var(--line); padding-top:8px}
+#rcNotes li {margin:0}
+@media (min-height:1020px) and (min-width:1500px) {
+  .rc-table tbody th {font-size:16px}
+  .rc-table td:has(small), #rcSummary {font-size:17px}
+  .rc-side p {font-size:16px}
+  .ck-reach dialog {width:1240px; font-size:19px}
+  .rc-methods {font-size:20px}
+  .rc-heading button {font-size:18px}
+}
+@media print {.ck-reach {grid-template-rows:auto auto 230px auto}}
 </style>
 </head>
 <body>
@@ -260,7 +299,11 @@ main {margin-top: 12px; margin-bottom: 12px}
   </div>
 </section>
 <section class="ck ck-reach" id="ckReach" hidden aria-label="Reach a moving target">
-  <h2 class="ck-q"><span>Question</span> <b id="rcQuestion">When can each controller respond to the moved target, and how much does its command change?</b></h2>
+  <div class="rc-heading">
+    <h2 class="ck-q"><span>Question</span> <b id="rcQuestion">Which controller moves smoothly and still responds quickly?</b></h2>
+    <button id="rcCompare" aria-haspopup="dialog">Compare methods</button>
+    <button id="rcDetails" aria-haspopup="dialog">Detailed measurements</button>
+  </div>
   <div class="rc-main">
     <div class="rc-left">
       <div class="rc-titles" role="group" aria-label="Selected controller (its predictions are drawn)">
@@ -274,7 +317,35 @@ main {margin-top: 12px; margin-bottom: 12px}
         <div class="rc-arm" id="rcArm-ensemble"><canvas id="rcCanvas-ensemble" role="img"></canvas></div>
         <button type="button" class="rc-handle" id="rcHandle"></button>
       </div>
-      <canvas class="rc-plot" id="rcPlot" role="img"></canvas>
+    </div>
+    <div class="rc-side">
+      <div class="rc-sideRow">
+        <div class="ck-chips" role="group" aria-label="show"><span class="ck-label">show</span><span id="rcSide"></span></div>
+        <div class="ck-chips" role="group" aria-label="noise seed"><span class="ck-label">noise seed</span><span id="rcSeed"></span></div>
+      </div>
+      <table class="rc-table" id="rcTable">
+        <thead><tr><th></th><th class="h-single">Single</th><th class="h-chunk">Chunk</th><th class="h-ensemble">Ensemble</th></tr></thead>
+        <tbody id="rcRows"></tbody>
+      </table>
+      <div class="ck-chips" role="group" aria-label="ensembling weight m in e^(−m i), i = 0 oldest"><span class="ck-label">weight m</span><span id="rcM"></span></div>
+      <p id="rcSummary"></p>
+      <p class="rc-context">Simulated arm · 50 Hz · Analytic controller · Drag the target or use arrow keys</p>
+    </div>
+  </div>
+  <canvas class="rc-plot" id="rcPlot" role="img"></canvas>
+  <dialog id="rcMethods" aria-labelledby="methodTitle">
+    <form method="dialog"><h2 id="methodTitle">How often should a robot reconsider its plan?</h2><button>Close</button></form>
+    <table class="rc-methods">
+      <thead><tr><th>Decision</th><th>Single-step</th><th>Open-loop chunk</th><th>Temporal ensembling</th></tr></thead>
+      <tbody>
+        <tr><th>Predict a new plan</th><td>Every step</td><td>Every <i>k</i> steps</td><td>Every step</td></tr>
+        <tr><th>Execute</th><td>First action</td><td>All <i>k</i> actions</td><td>Weighted average of overlapping predictions for the same step</td></tr>
+        <tr><th>Expected advantage</th><td>Responsiveness</td><td>Computational efficiency</td><td>Smoothness</td></tr>
+        <tr><th>Expected disadvantage</th><td>Sensitivity to noise</td><td>Delayed feedback</td><td>Response lag</td></tr>
+      </tbody>
+    </table>
+    <p id="rcSchedule"></p>
+    <h3>Reading the arms</h3>
       <div class="rc-legend" aria-label="Legend">
         <div>
           <span><svg viewBox="0 0 22 10" aria-hidden="true"><path d="M1 5H21" stroke="#b34813" stroke-width="1.6"/></svg>executed hand path</span>
@@ -289,20 +360,27 @@ main {margin-top: 12px; margin-bottom: 12px}
           <span><svg viewBox="0 0 22 10" aria-hidden="true"><circle cx="5" cy="5" r="2" fill="#225bbb" opacity=".35"/><circle cx="11" cy="5" r="3" fill="#225bbb" opacity=".65"/><circle cx="17" cy="5" r="4" fill="#225bbb"/></svg>predictions for this u</span>
         </div>
       </div>
-    </div>
-    <div class="rc-side">
-      <div class="rc-sideRow">
-        <div class="ck-chips" role="group" aria-label="show"><span class="ck-label">show</span><span id="rcSide"></span></div>
-        <div class="ck-chips" role="group" aria-label="noise seed"><span class="ck-label">noise seed</span><span id="rcSeed"></span></div>
+
+  </dialog>
+  <dialog id="rcMeasures" aria-labelledby="measuresTitle">
+    <form method="dialog"><h2 id="measuresTitle">Detailed measurements</h2><button>Close</button></form>
+    <table class="rc-table"><thead><tr><th>Response to the move</th><th>Single</th><th>Chunk</th><th>Ensemble</th></tr></thead><tbody id="rcExtra"></tbody></table>
+    <div class="rc-help">
+      <div>
+        <h3>Holding still</h3>
+        <p><b>Tracking error</b> measures the distance from the hand to the true target. The table uses the root mean square (RMS) over two seconds before or after the move.</p>
+        <p><b>Command fluctuation</b> measures the size of the change between consecutive joint commands. The table shows its RMS over the two seconds before the move. Lower means smaller corrections.</p>
+        <p><b>Policy queries</b> count calls to the predictor. One call can plan many actions. Blue ticks mark open-loop calls.</p>
       </div>
-      <table class="rc-table" id="rcTable">
-        <thead><tr><th></th><th class="h-single">Single</th><th class="h-chunk">Chunk</th><th class="h-ensemble">Ensemble</th></tr></thead>
-        <tbody id="rcRows"></tbody>
-      </table>
-      <div class="ck-chips" role="group" aria-label="ensembling weight m in e^(−m i), i = 0 oldest"><span class="ck-label">weight m</span><span id="rcM"></span></div>
-      <ul class="ck-notes" id="rcNotes"></ul>
+      <div>
+        <h3>Responding to a move</h3>
+        <p><b>Feedback delay</b> counts steps until a new observation can first influence the command. Zero means the controller can respond immediately.</p>
+        <p><b>First response</b> compares that command with the command at the same step in a run with identical noise but no target move.</p>
+        <p><b>Time to halfway</b> ends when the hand crosses the midpoint along the direction of the target displacement. One step takes 20 ms.</p>
+      </div>
     </div>
-  </div>
+    <ul class="ck-notes" id="rcNotes"></ul>
+  </dialog>
   <div class="ck-controls">
     <div class="ck-chips" role="group" aria-label="chunk length k"><span class="ck-label">k</span><span id="rcK"></span></div>
     <div class="ck-chips" role="group" aria-label="noise σ (cm)"><span class="ck-label">noise σ (cm)</span><span id="rcSigma"></span></div>
@@ -1015,7 +1093,7 @@ function renderOverlap() {
   $('ovCompare').textContent = 'At u = ' + u + ': single-step executes ' + tab.exec.single[u] + ' · open-loop chunk ' +
     tab.exec.chunk[u] + ' · ensembling ' + fixed(tab.exec.ensemble[u], 2);
   const notes = ['Illustrative numbers: each query predicts the goal it sees for all k steps.',
-    'i = 0 is the oldest prediction (slide 29); weights are normalised over the n that exist.',
+    'i = 0 is the oldest prediction (slide 30); weights are normalised over the n that exist.',
     st.seen === 'never' ? 'No query sees a change.' : 'No command at u < ' + st.seen + ' uses the change first seen at t = ' + st.seen + '.'];
   const mNote = mValueNote(st.m);
   if (mNote) notes.push(mNote);
@@ -1053,9 +1131,11 @@ function readOverlap() {
 // ======================================================================================================
 const RC = {result: null, drags: [], raf: 0, playing: null, seeds: new Map(), job: null, drag: null, pending: null,
   dist: null, boxes: {}};
-const ROWS = [['errBefore', 'error before move (cm)'], ['errAfter', 'error after move (cm)'],
-  ['cmdChange', 'command change (°/step)'], ['firstOpp', 'first opportunity (steps)'],
-  ['firstSize', 'change at that step (°)'], ['half', 'half the move (steps)'], ['queries', 'queries so far']];
+const ROWS = [['errBefore', 'Stationary error (cm)'], ['cmdChange', 'Command fluctuation (°/step)'],
+  ['halfMs', 'Time to halfway (ms)'], ['queries', 'Policy queries'],
+  ['errAfter', 'Tracking error after move (cm)'], ['firstOpp', 'Feedback delay (steps)'],
+  ['firstSize', 'First response (°)'], ['half', 'Time to halfway (steps)']];
+const MS = 1000 * C.PARAMS.DT;
 
 function buildReach() {
   chips($('rcK'), 'rc-k', C.VALUES.reach.k.map(v => ({value: v, label: v, title: 'chunk length k = ' + v})), v => setReach('k', v));
@@ -1069,7 +1149,7 @@ function buildReach() {
   chips($('rcSide'), 'rc-side', [{value: 'run', label: 'this run', title: 'measures of the run on screen'},
     {value: 'seeds', label: '50 seeds', title: 'means ± sample sd over noise seeds 1–50'}], v => setView('side', v));
   chips($('rcSeed'), 'rc-seed', C.VALUES.reach.seed.map(v => ({value: v, label: v, title: 'noise seed ' + v})), v => setReach('seed', v));
-  $('rcRows').replaceChildren(...ROWS.map(([key, label]) => {
+  const rows = ROWS.map(([key, label]) => {
     const tr = el('tr');
     tr.dataset.row = key;
     tr.append(el('th', '', label));
@@ -1079,7 +1159,15 @@ function buildReach() {
       tr.append(td);
     }
     return tr;
-  }));
+  });
+  $('rcRows').replaceChildren(...rows.slice(0,4));
+  $('rcExtra').replaceChildren(...rows.slice(4));
+  for (const [trigger, dialog] of [['rcCompare','rcMethods'], ['rcDetails','rcMeasures']]) {
+    $(trigger).onclick = () => {
+      if (RC.playing) pause();
+      $(dialog).showModal();
+    };
+  }
   for (const th of document.querySelectorAll('#rcTable thead th[class]')) {
     th.replaceChildren(el('span', '', th.textContent));
   }
@@ -1106,10 +1194,19 @@ function compute() {
   perf.runAll.push([Number(S.reach.k), performance.now() - t0, RC.drags.length > 0]);
   const R = RC.result;
   RC.dist = {};
+  RC.change = {};
+  RC.changeMax = 2;
   for (const ctrl of CTRL) {
     const p = R.hands[ctrl], d = new Float64Array(T);
     for (let v = 0; v < T; v++) d[v] = 100 * Math.hypot(p[2 * v] - R.path[2 * v], p[2 * v + 1] - R.path[2 * v + 1]);
     RC.dist[ctrl] = d;
+    const a = R.runs[ctrl].a, delta = new Float64Array(T);
+    for (let v=1; v<T; v++) {
+      const j = 2*v;
+      delta[v] = Math.hypot(a[j]-a[j-2], a[j+1]-a[j-1]) * 180 / Math.PI;
+    }
+    RC.change[ctrl] = delta;
+    RC.changeMax = Math.max(RC.changeMax, 2 * Math.ceil(Math.max(...delta) / 2));
   }
 }
 function setReach(key, value) {
@@ -1217,7 +1314,7 @@ function startSeeds() {
 // ---------------- table, notes, labels ----------------
 function runCell(ctrl, row, u) {
   const R = RC.result, m = R.metrics[ctrl];
-  if (m.na[row]) return 'n/a';
+  if (m.na[row === 'halfMs' ? 'half' : row]) return 'n/a';
   switch (row) {
     case 'errBefore': return u >= R.tr ? fixed(m.errBefore, 2) : '—';
     case 'cmdChange': return u >= R.tr ? fixed(m.cmdChange, 2) : '—';
@@ -1228,17 +1325,19 @@ function runCell(ctrl, row, u) {
     case 'firstSize':
       if (m.firstStep === null) return u >= T ? 'none' : '—';
       return u >= m.firstStep ? (m.firstSize < 0.005 ? '< 0.01' : fixed(m.firstSize, 2)) : '—';
+    case 'halfMs':
     case 'half':
       if (m.halfStep === null) return u >= T ? 'none' : '—';
-      return u >= m.halfStep ? String(m.half) : '—';
+      return u >= m.halfStep ? String(row === 'halfMs' ? m.half * MS : m.half) : '—';
     default: return String(C.queriesUpTo(R.runs[ctrl], u));
   }
 }
 function seedCell(stats, ctrl, row) {
   if (!stats) return ['—', ''];
-  const s = stats.stats[ctrl][row];
+  const s = stats.stats[ctrl][row === 'halfMs' ? 'half' : row];
   if (s.na) return ['n/a', ''];
   if (s.mean === null) return ['none', ''];
+  if (row === 'halfMs') return [fixed(s.mean*MS,1), ' ±'+fixed(s.sd*MS,1)];
   if (row === 'firstOpp' || row === 'queries') return [String(Math.round(s.mean)), ''];
   if (row === 'firstSize' && s.mean < 0.005) return ['< 0.01', ''];
   const d = row === 'half' || Math.abs(s.mean) >= 10 ? 1 : 2;
@@ -1283,7 +1382,13 @@ function renderReach() {
       }
     }
   }
-  for (const tr of $('rcRows').children) tr.className = 'sel-' + st.sel;
+  for (const tr of document.querySelectorAll('#ckReach tr[data-row]')) tr.className = 'sel-' + st.sel;
+  $('rcSchedule').textContent = 'At k = '+st.k+', the open-loop controller plans every '+Number(st.k)*MS+' ms. Single-step and ensembling plan every '+MS+' ms.';
+  $('rcTable').querySelector('thead th').textContent = st.side === 'seeds' ? 'Mean ± SD' : 'Measure';
+  $('rcSummary').textContent = st.side === 'seeds' ? 'Mean ± SD for 50 preset runs. Plots show seed '+st.seed+'.'
+    : R.dragged ? 'Custom target path. Reset to measure the preset response.'
+    : u === 0 ? 'Press Play. Watch the error spike when the target moves.'
+    : R.td === null ? 'No target move. The shaded window measures holding still.' : 'First two rows use the 2 s before the target moves.';
   $('rcNotes').replaceChildren(...reachNotes().map(t => el('li', '', t)));
   for (const ctrl of CTRL) {
     $('rcTitle-' + ctrl).setAttribute('aria-pressed', String(st.sel === ctrl));
@@ -1484,93 +1589,79 @@ function drawArm(ctrl) {
 function drawPlot() {
   const canvas = $('rcPlot');
   const {ctx, w: W, h: H} = prep(canvas);
-  const R = RC.result, st = S.reach, u = Number(st.u), k = Number(st.k);
-  // Larger plot text only where the plot is also wide (the 1500 × 960 layout); a tall but 720 px plot keeps 12.5 px.
-  const f = H > 160 && W >= 850 ? 1.24 : 1, fs = 12.5 * f, boxes = [];
-  const font = (size, bold) => (bold ? 'bold ' : '') + size + 'px Arial, Helvetica, sans-serif';
-  const x0 = 44 * f, x1 = W - 10, yTop = 34 * f, yBot = H - 18 * f;
-  const X = v => x0 + (x1 - x0) * v / T, Y = cm => yBot - (yBot - yTop) * Math.min(cm, 14) / 14;
-  ctx.textBaseline = 'alphabetic';
-  // Windows.
-  const windows = [[R.tr - 100, R.tr, 'before move']];
-  if (R.td !== null) windows.push([R.td, R.td + 100, 'after move (from u = ' + R.td + ')']);
-  ctx.fillStyle = COL.region;
-  for (const [a, b] of windows) ctx.fillRect(X(a), yTop, X(b) - X(a), yBot - yTop);
-  ctx.font = font(fs);
-  ctx.fillStyle = COL.muted;
-  for (const [a, b, text] of windows) haloText(ctx, text, (X(a) + X(b)) / 2, 30 * f, 'center', boxes, text);
-  ctx.fillStyle = COL.blue;
-  haloText(ctx, 'chunk queries', 0, 30 * f, 'left', boxes, 'chunk queries');
-  // Axes and ticks.
-  ctx.strokeStyle = COL.line; ctx.lineWidth = 1; ctx.setLineDash([]);
-  ctx.fillStyle = COL.muted;
-  for (const cm of [0, 5, 10]) {
-    ctx.beginPath(); ctx.moveTo(x0, Y(cm)); ctx.lineTo(x1, Y(cm)); ctx.stroke();
-    haloText(ctx, String(cm), x0 - 6, Y(cm) + fs * 0.35, 'right', boxes, 'y ' + cm);
-  }
-  for (let sec = 0; sec <= 8; sec++) {
-    const x = X(sec * 50);
-    ctx.beginPath(); ctx.moveTo(x, yBot); ctx.lineTo(x, yBot + 4); ctx.stroke();
-    haloText(ctx, sec + ' s', Math.min(x, W - 2 - ctx.measureText(sec + ' s').width / 2), H - 3 * f, 'center', boxes, 'x ' + sec);
-  }
-  // Chunk query ticks.
-  ctx.strokeStyle = COL.blue; ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let t = 0; t < T; t += k) { ctx.moveTo(X(t), yTop); ctx.lineTo(X(t), yTop + 6 * f); }
-  ctx.stroke();
-  // Move line.
-  if (R.td !== null) {
-    ctx.strokeStyle = COL.ink; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.2;
-    const xm = Math.round(X(R.td)) + 0.5;
-    ctx.beginPath(); ctx.moveTo(xm, yTop); ctx.lineTo(xm, yBot); ctx.stroke();
-    ctx.setLineDash([]);
-  }
-  // Lines up to the displayed step.
+  const R = RC.result, u = Number(S.reach.u), boxes = [];
+  const f = H >= 230 && W >= 1400 ? 1.22 : 1;
   const last = Math.min(u, T - 1);
-  for (const ctrl of CTRL) {
-    const d = RC.dist[ctrl], L = LINE[ctrl];
-    ctx.strokeStyle = L.color; ctx.lineWidth = L.width * f; ctx.setLineDash(L.dash);
-    ctx.beginPath();
-    for (let v = 0; v <= last; v++) {
-      const x = X(v), y = Y(d[v]);
-      if (v) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+  function label(text, x, y, align, color, name, bold = false) {
+    ctx.font = (bold ? 'bold ' : '') + (bold ? 15 : 12.5) * f + 'px Arial, sans-serif';
+    ctx.fillStyle = color;
+    haloText(ctx, text, x, y, align, boxes, name);
+  }
+  const seconds = v => fixed(v * C.PARAMS.DT, 2) + ' s';
+  for (const change of [false, true]) {
+    const left = change ? W / 2 + 14 : 0, right = change ? W : W / 2 - 14;
+    const x0 = left + 32 * f, x1 = right - 12 * f, top = 38 * f, bottom = H - 39 * f;
+    const series = change ? RC.change : RC.dist;
+    const ceiling = change ? RC.changeMax : 14;
+    const X = v => x0 + (x1 - x0) * v / T;
+    const Y = value => bottom - (bottom - top) * Math.min(value / ceiling, 1);
+    label(change ? 'Command fluctuation (°/step)' : 'Tracking error (cm)', left, 17*f, 'left', COL.ink, 'title', true);
+    if (change) {
+      label('Step ' + u + '  ·  ' + seconds(u) + ' simulated', right, 17*f, 'right', COL.teal, 'time', true);
+    } else {
+      label('14 cm limit', x0, 33*f, 'left', COL.muted, 'limit');
+      let x = right - 270*f;
+      for (const key of CTRL) {
+        const line = LINE[key];
+        ctx.strokeStyle = line.color; ctx.lineWidth = 2; ctx.setLineDash(line.dash);
+        ctx.beginPath(); ctx.moveTo(x, 12*f); ctx.lineTo(x + 21*f, 12*f); ctx.stroke(); ctx.setLineDash([]);
+        label(SHORT[key], x + 26*f, 17*f, 'left', COL.ink, key);
+        x = boxes.at(-1).right + 18*f;
+      }
     }
-    ctx.stroke();
-    // Off-scale stretch drawn dotted on the top edge.
-    ctx.setLineDash([1.5, 3]); ctx.lineWidth = 2 * f;
-    ctx.beginPath();
-    for (let v = 0; v <= last; v++) if (d[v] > 14) { ctx.moveTo(X(v), yTop); ctx.lineTo(X(Math.min(v + 1, last)), yTop); }
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-  if (u < 30) {
-    ctx.fillStyle = COL.muted; ctx.font = font(fs);
-    haloText(ctx, 'off scale (start ' + fixed(RC.dist.single[0], 1) + ' cm)', x0 + 6, yTop + fs + 2, 'left', boxes, 'off scale');
-  }
-  // Cursor.
-  const xc = Math.round(X(u)) + (f > 1 ? 0 : 0.5);
-  ctx.strokeStyle = COL.teal; ctx.lineWidth = f > 1 ? 2 : 1;
-  ctx.beginPath(); ctx.moveTo(xc, yTop - 2); ctx.lineTo(xc, yBot); ctx.stroke();
-  // Title row: title, legend, execution time.
-  ctx.font = font(13 * f, true); ctx.fillStyle = COL.ink;
-  haloText(ctx, 'Hand to true target (cm)', 0, 13 * f, 'left', boxes, 'title');
-  const timeText = 'execution time u = ' + u + ' · ' + fixed(u / 50, 2) + ' s simulated';
-  ctx.font = font(13 * f, true);
-  haloText(ctx, timeText, W, 13 * f, 'right', boxes, 'time');
-  let x = boxes.find(b => b.name === 'title').right + 18 * f;
-  ctx.font = font(fs);
-  for (const ctrl of CTRL) {
-    const L = LINE[ctrl];
-    ctx.strokeStyle = L.color; ctx.lineWidth = L.width * f; ctx.setLineDash(L.dash);
-    ctx.beginPath(); ctx.moveTo(x, 9 * f); ctx.lineTo(x + 20 * f, 9 * f); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = COL.ink;
-    haloText(ctx, SHORT[ctrl], x + 25 * f, 13 * f, 'left', boxes, 'legend ' + ctrl);
-    x = boxes[boxes.length - 1].right + 14 * f;
+    const windows = [[R.tr - C.PARAMS.WIN, R.tr]];
+    if (R.td !== null && !change) windows.push([R.td, R.td + C.PARAMS.WIN]);
+    for (const [a,b] of windows) {
+      ctx.fillStyle = COL.region;
+      ctx.fillRect(X(a), top, X(b)-X(a), bottom-top);
+    }
+    for (const v of change ? [0, ceiling/2, ceiling] : [0, 5, 10, 14]) {
+      ctx.strokeStyle = COL.line; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x0, Y(v)); ctx.lineTo(x1, Y(v)); ctx.stroke();
+      label(String(v), x0 - 6, Y(v)+4*f, 'right', COL.muted, 'y');
+    }
+    for (let t=0; t<=T; t+=50) label(t*C.PARAMS.DT+' s', X(t), bottom+15*f, 'center', COL.muted, 'x');
+    if (R.td !== null) {
+      const x = X(R.td);
+      ctx.strokeStyle = COL.orange; ctx.lineWidth = 2; ctx.setLineDash([5,3]);
+      ctx.beginPath(); ctx.moveTo(x,top-3); ctx.lineTo(x,bottom); ctx.stroke(); ctx.setLineDash([]);
+      label('Target moves · '+seconds(R.td), x, 33*f, 'center', COL.orange, 'move');
+    }
+    for (const key of CTRL) {
+      const line = LINE[key], values = series[key];
+      ctx.strokeStyle = line.color; ctx.lineWidth = line.width*f; ctx.setLineDash(line.dash);
+      ctx.beginPath();
+      for (let t = change ? 1 : 0; t <= last; t++) ctx.lineTo(X(t), Y(values[t]));
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.strokeStyle = COL.teal; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(Math.round(X(u)),top); ctx.lineTo(Math.round(X(u)),bottom); ctx.stroke();
+    if (!change) {
+      // Keep the open-loop schedule on its own axis, aligned with elapsed time.
+      const y = H - 9*f;
+      ctx.strokeStyle = COL.line; ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x1,y); ctx.stroke();
+      ctx.strokeStyle = COL.blue; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let t=0; t<T; t++) if (R.runs.chunk.query[t]) {
+        ctx.moveTo(X(t),y-5*f); ctx.lineTo(X(t),y+5*f);
+      }
+      ctx.stroke();
+      label('Blue ticks = open-loop queries', W/2+14, H-4*f, 'left', COL.blue, 'schedule');
+    } else {
+      label('Shading = 2 s measurement windows', right, H-4*f, 'right', COL.muted, 'windows');
+    }
   }
   RC.boxes.plot = boxes;
-  canvas.setAttribute('aria-label', 'Hand to true target in cm against execution time for the three controllers, up to u = ' + u +
-    '; shaded: the measurement windows' + (R.td !== null ? '; dashed: the target move at u = ' + R.td : '') + '.');
+  canvas.setAttribute('aria-label', 'Tracking error in cm (capped at 14) and consecutive joint command changes in degrees per step versus time. Blue ticks mark open-loop queries. Step ' + u + (R.td === null ? '.' : '. Target moves at step '+R.td+'.'));
 }
 function placeHandle() {
   const handle = $('rcHandle'), st = S.reach, u = Number(st.u);
@@ -1647,7 +1738,7 @@ function readReach() {
   const table = {};
   for (const ctrl of CTRL) {
     table[ctrl] = {};
-    for (const [row] of ROWS) table[ctrl][row] = $('rc-' + row + '-' + ctrl).textContent;
+    for (const row of C.ROWS) table[ctrl][row] = $('rc-' + row + '-' + ctrl).textContent;
   }
   return Object.assign({stage: 'reach'}, st, {
     question: $('rcQuestion').textContent, table,
@@ -1662,6 +1753,7 @@ function readReach() {
 // Host: stages, keys, reset
 // ======================================================================================================
 function start(name) {
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   stopPlay();
   cancelSeeds();
   RC.drag = null;
@@ -1697,6 +1789,7 @@ for (const a of document.querySelectorAll('.demo-top nav a')) {
 }
 document.addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (document.querySelector('dialog[open]')) return;
   const onHandle = document.activeElement === $('rcHandle');
   const next = e.key === 'PageDown' || (!onHandle && e.key === 'ArrowRight');
   const prev = e.key === 'PageUp' || (!onHandle && e.key === 'ArrowLeft');

@@ -14,7 +14,7 @@
 *{box-sizing:border-box}
 body{font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--ground);margin:0;padding:18px 24px}
 main{max-width:1120px;margin:auto}
-main::after{content:"";display:block;height:calc(100vh - 120px)}
+main::after{content:"";display:block;height:calc(100vh - 120px)}   /* so that #table can scroll to the top */
 .eyebrow{margin:0;color:var(--slate);font-size:15px}
 h1{font-size:28px;line-height:1.2;margin:2px 0 6px}
 .intro{margin:0 0 14px;max-width:80ch}
@@ -33,7 +33,7 @@ sub,sup{font-size:.72em;line-height:0}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 noscript p{color:var(--accent)}
 
-
+/* The two grids. */
 .grids{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 6px}
 .gwrap{position:relative}
 #table table{border-collapse:separate;border-spacing:4px;font-variant-numeric:tabular-nums}
@@ -58,7 +58,7 @@ noscript p{color:var(--accent)}
 #table-D td.diag.sel{box-shadow:inset 0 0 0 2.5px var(--accent),inset 0 0 0 6px var(--amber)}
 #table td.loss{background:none;cursor:default;min-width:86px;font-size:16px;color:var(--ink)}
 #table td.loss.rowloss{text-align:left}
-
+/* The loss of each caption stands above its column, in the header, in the column mode. */
 .ltxtv{display:block;height:24px;line-height:24px;color:var(--ink);font-weight:400;font-size:14.5px;white-space:nowrap;border-radius:3px;transition:background-color .5s}
 .ltxtv.changed{background:var(--amberfill)}
 #table th.losshead{text-align:left;padding-left:4px;color:var(--ink);font-weight:400;font-size:16px;white-space:nowrap}
@@ -72,7 +72,7 @@ noscript p{color:var(--accent)}
 .frame{position:absolute;border:2px dashed var(--ink);border-radius:5px;pointer-events:none}
 #table-D:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 
-
+/* The controls under the grids. */
 .ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 28px;margin-top:2px;align-items:start}
 .ctlrow{display:flex;align-items:center;gap:10px;min-height:32px;font-size:16px}
 .ctlrow label{white-space:nowrap}
@@ -187,6 +187,13 @@ noscript p{color:var(--accent)}
 </main>
 
 <script>
+// PARITY-BEGIN
+// The table of a batch in CLIP's loss and in SigLIP's, as the notes write them.
+// Row m is image m and column n is caption n, counted from zero. DOTS[m][n] is
+// u_m^T t_n of Figure 10, copied from figures_6/clip_data/batch_table.json
+// (batch_5.dots), and INV_TAU_LEARNED is batch_5.inv_tau. table_fixtures_6.py
+// stops if these literals and the JSON differ; table_parity_check_6.js runs
+// this block on the fixtures.
 const B = 5;
 const DOTS = [[0.36461, 0.093512, 0.094642, 0.140418, 0.154528],
   [0.148852, 0.312098, 0.137166, 0.120881, 0.198003],
@@ -197,8 +204,13 @@ const INV_TAU_LEARNED = 100.00000762939453;
 const IMAGES = ["dog_beach.jpg", "cat_sofa.jpg", "bus_london.jpg", "mountain_lake.jpg", "fruit_bowl.jpg"];
 const CAPTIONS = ["a black dog with an orange ball on a beach", "a cat asleep on a sofa",
   "a red double-decker bus in a city street", "a lake below a rocky mountain", "a bowl of green apples"];
+// The values of the slider 1/tau, about evenly spaced on a log scale, with 10 in the
+// middle. 1 is no temperature, 10 is SigLIP's start, and 100 is CLIP's learned value,
+// which is also its cap.
 const INV_TAU_STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100];
+// The slider's 100 stands for CLIP's learned 1/tau, 100.0000076.
 function invTauValue(v) { return v === 100 ? INV_TAU_LEARNED : v; }
+// The scores S_mn = u_m^T t_n / tau, plus b, added to every score.
 function scoresOf(dots, invTau, b) { return dots.map(r => r.map(d => d * invTau + b)); }
 function softmax(z) {
   const m = Math.max.apply(null, z);
@@ -206,14 +218,22 @@ function softmax(z) {
   const s = ex.reduce((a, c) => a + c, 0);
   return ex.map(v => v / s);
 }
+// -log of the softmax at position k, as log(1 + sum_{j != k} exp(z_j - z_k)),
+// so that a loss of 1e-10 keeps its digits.
 function lossAt(z, k) {
   let s = 0;
   for (let j = 0; j < z.length; j++) if (j !== k) s += Math.exp(z[j] - z[k]);
   return Math.log1p(s);
 }
 function sigmoid(x) { return x >= 0 ? 1 / (1 + Math.exp(-x)) : Math.exp(x) / (1 + Math.exp(x)); }
+// softplus(x) = log(1 + e^x): -log sigmoid(x) = softplus(-x) and -log(1 - sigmoid(x)) = softplus(x).
 function softplus(x) { return x > 0 ? x + Math.log1p(Math.exp(-x)) : Math.log1p(Math.exp(x)); }
 function columnOf(Z, n) { return Z.map(r => r[n]); }
+// Everything the stage shows, for the dot products, the slider value of 1/tau and b.
+// rows[m][n]: the softmax of row m; cols[m][n]: the softmax of column n at row m;
+// lossImg[m], lossTxt[n], L (L_CLIP); sig[m][n]: sigmoid(S_mn + b); sigTerm[m][n]:
+// the term of the sigmoid loss; sigYes, sigNo: the parts of the batch loss from the
+// B entries whose answer is yes and from the B(B-1) whose answer is no; sigTotal.
 function tableCompute(dots, invTauSetting, b) {
   const n = dots.length, it = invTauValue(invTauSetting);
   const S = scoresOf(dots, it, 0);
@@ -235,17 +255,23 @@ function tableCompute(dots, invTauSetting, b) {
     meanImg: sumImg / n, meanTxt: sumTxt / n, L: L, sig: sig, sigTerm: sigTerm,
     sigYes: yes / n, sigNo: no / n, sigTotal: all / n };
 }
+// Rounding for display. A value that rounds to zero prints without a minus sign.
+// A shown probability is never adjusted to make a row sum to one.
 function fix(x, n) {
   let r = x.toFixed(n);
   if (Number(r) === 0) r = (0).toFixed(n);
   return r;
 }
+// A loss for display: three decimals from 0.001 up, and below that two significant
+// digits with a power of ten, written "9.4e-10", so that a tiny loss never prints 0.000.
 function floss(x) {
   if (x === 0) return "0";
   if (Number(x.toFixed(3)) >= 0.001) return fix(x, 3);
   return x.toExponential(1).replace("e+", "e");
 }
+// PARITY-END
 
+// Another stage's or page's URL values are written with their commas and semicolons left readable.
 function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").replace(/%3B/g, ";"); }
 
 (function () {
@@ -264,9 +290,13 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
   const SHORT = ["dog", "cat", "bus", "lake", "apples"];
   const ZERO = DOTS.map(r => r.map(() => 0));
   const EPS = 1e-9;
+  // The table is Figure 10 of the notes since two figures were added before it (it was Figure 9).
+  // The id table-preset-fig9, the URL value table.scores=fig9 and the state's "fig9" keep the old
+  // number on purpose, so that no link to the page breaks; only the visible words say Figure 10.
   const st = { mode: "rows", tauIdx: 20, b: 0, sel: [1, 3], scores: "fig9", edits: {}, bslider: false };
   const RESET = JSON.stringify(st);
 
+  // ----------------------------------------------------------------- state helpers
   const baseDots = () => (st.scores === "zero" ? ZERO : DOTS);
   function dots() {
     const D = baseDots().map(r => r.slice());
@@ -279,6 +309,7 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
   const vecH = (letter, i) => "<b>" + letter + "</b><sub>" + i + "</sub>";
   const sub = (s, i) => s + "<sub>" + i + "</sub>";
 
+  // ----------------------------------------------------------------- build
   const cells = { D: [], P: [], limg: [], ltxt: [] };
   (function build() {
     const D = $("table-D"), P = $("table-P");
@@ -303,6 +334,7 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
     }
     cells.D.forEach(r => r.forEach(td => td.addEventListener("click", () => select(+td.dataset.m, +td.dataset.n))));
     cells.P.forEach(r => r.forEach(td => td.addEventListener("click", () => select(+td.dataset.m, +td.dataset.n))));
+    // The marks of the 1/tau slider, at the positions of 1, 10 and 100.
     const marks = [[0, "1: no temperature", "left"], [10, "10: SigLIP's start", "center"], [20, "100: CLIP's learned", "right"]];
     $("table-ticks").innerHTML = marks.map(([i, t, a]) => {
       const pct = i / 20 * 100;
@@ -311,6 +343,9 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
     }).join("");
   })();
 
+  // ----------------------------------------------------------------- flash rule
+  // Compare the printed string, never the number. The probabilities flash 150 ms
+  // after the dot products, and the losses and the readout 300 ms after.
   const groupDelay = { dots: 0, probs: 150, losses: 300 };
   function setCell(cell, html, group, quiet) {
     if (cell.innerHTML === html) return;
@@ -324,6 +359,7 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
     }, delay);
   }
   const setHtml = (id, html) => { const e = $(id); if (e.innerHTML !== html) e.innerHTML = html; };
+  // The shading of Figure 10: from white at 0 to navy at `top`, one hue, with white text on dark cells.
   function shade(td, v, top) {
     const t = Math.min(Math.max(v / top, 0), 1);
     const a = [255, 255, 255], b = [47, 75, 124];
@@ -332,11 +368,12 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
     td.style.color = t > 0.55 ? "#ffffff" : "var(--ink)";
   }
 
+  // ----------------------------------------------------------------- drawing
   function placeFrame(frame, wrap, list) {
     const w = wrap.getBoundingClientRect();
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     list.forEach(c => { const r = c.getBoundingClientRect(); x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); });
-    const p = 3;
+    const p = 3;   // the frame stands in the gap between cells
     frame.style.left = (x0 - w.left - p) + "px"; frame.style.top = (y0 - w.top - p) + "px";
     frame.style.width = (x1 - x0 + 2 * p) + "px"; frame.style.height = (y1 - y0 + 2 * p) + "px";
   }
@@ -350,6 +387,7 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
     placeFrame($("table-frameR"), $("table-rightwrap"), R);
   }
   function syncHeads() {
+    // The right grid's header row has the height of the left one's, so that the rows align.
     const h = $("table-D").tHead.rows[0].getBoundingClientRect().height;
     document.documentElement.style.setProperty("--headh", Math.ceil(h) + "px");
   }
@@ -357,6 +395,7 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
   function render(quiet) {
     const D = dots(), r = tableCompute(D, invTau(), st.b), [sm, sn] = st.sel, mode = st.mode;
     const itTxt = String(invTau());
+    // Controls.
     document.querySelectorAll("#table-modes button").forEach(bt => bt.setAttribute("aria-pressed", bt.dataset.mode === mode ? "true" : "false"));
     $("table-brow").classList.toggle("hiddenctl", !bShown());
     $("table-invtau").value = String(st.tauIdx);
@@ -368,18 +407,21 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
     $("table-dotval").textContent = minus(fix(dv, 2));
     setHtml("table-sellabel", vecH("u", sm) + "<sup>⊤</sup>" + vecH("t", sn) + " (" + SHORT[sm] + ", " + SHORT[sn] + ")");
     $("table-dot").setAttribute("aria-label", "dot product of photograph " + sm + " and caption " + sn);
+    // The left grid: the dot products, two decimals, shaded as in Figure 10.
     for (let m = 0; m < B; m++) for (let n = 0; n < B; n++) {
       const td = cells.D[m][n];
       setCell(td, minus(fix(D[m][n], 2)), "dots", quiet);
       shade(td, D[m][n], 0.4);
       td.classList.toggle("sel", m === sm && n === sn);
     }
+    // The right grid: the probabilities of the mode, three decimals, shaded from 0 to 1.
     const Pm = mode === "rows" ? r.rows : mode === "cols" ? r.cols : r.sig;
     for (let m = 0; m < B; m++) for (let n = 0; n < B; n++) {
       const td = cells.P[m][n];
       setCell(td, fix(Pm[m][n], 3), "probs", quiet);
       shade(td, Pm[m][n], 1);
     }
+    // A loss that the mode hides is updated without a flash, so that only what is seen flashes.
     for (let m = 0; m < B; m++) { setCell(cells.limg[m], lossHtml(r.lossImg[m]), "losses", quiet || mode !== "rows"); cells.limg[m].classList.toggle("hiddenctl", mode !== "rows"); }
     for (let n = 0; n < B; n++) { setCell(cells.ltxt[n], lossHtml(r.lossTxt[n], true), "losses", quiet || mode !== "cols"); cells.ltxt[n].classList.toggle("hiddenctl", mode !== "cols"); }
     $("table-losshead").classList.toggle("hiddenctl", mode !== "rows");
@@ -388,11 +430,13 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
     setHtml("table-ptitle", mode === "rows" ? "softmax along each row of <b>S</b>, with " + Sdef
       : mode === "cols" ? "softmax down each column of <b>S</b>, with " + Sdef
       : "sigmoid(<i>S</i><sub><i>mn</i></sub> + <i>b</i>): the probability of yes");
+    // The caption beside the presets: the state of the dot products, and the hand-set b and tau.
     let cap = edited() ? "Edited by hand to isolate one number's effect."
       : st.scores === "zero" ? "All zero, chosen by hand."
       : "CLIP's dot products, as in Figure 10.";
     if (mode === "sigmoid") cap = cap.replace(/\.$/, ";") + " <i>b</i> and <i>τ</i> set by hand.";
     setHtml("table-caption", cap);
+    // The written-out line.
     const S2 = v => minus(fix(v, 2));
     const bTerm = (st.b < 0 ? " − " : " + ") + Math.abs(st.b);
     let line;
@@ -416,6 +460,7 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
         + "The line: yes when <i>S</i><sub><i>mn</i></sub> + <i>b</i> &gt; 0, that is when " + vecH("u", "<i>m</i>") + "<sup>⊤</sup>" + vecH("t", "<i>n</i>") + " &gt; −<i>bτ</i> = " + S2(-st.b / r.invTau) + ".";
     }
     setHtml("table-line", line);
+    // The readout: the loss of the batch.
     const rv = (id, html) => '<span class="rv" id="' + id + '">' + html + "</span>";
     const want = mode === "sigmoid"
       ? "batch loss = (1/<i>B</i>) Σ<sub><i>m</i>,<i>n</i></sub> <i>ℓ</i><sub><i>mn</i></sub><sup>sig</sup> ≈ " + rv("table-rv-total", lossHtml(r.sigTotal))
@@ -432,6 +477,7 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
     if (p < 0.05) return "under 0.1%";
     return fix(p, 1) + "%";
   }
+  // The readout is rebuilt when its form changes (a mode switch), and otherwise its values are set one by one, so that a changed value flashes.
   let readoutForm = "";
   function updateReadout(html, quiet) {
     const el = $("table-readout");
@@ -442,8 +488,14 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
     while ((m = re.exec(html))) setCell($(m[1]), m[2], "losses", quiet);
   }
 
+  // --------------------------------------------------------------- actions
   function finish(quiet) { render(quiet); writeUrl(); announce(); }
   function select(m, n) { st.sel = [m, n]; finish(); }
+  // With b = 0 every positive dot product reads yes, so a sigmoid opened at b = 0 shows a block of
+  // ones. The first switch to the sigmoid, while nobody has set b, therefore places the line
+  // -b tau halfway between the smallest matching and the largest mismatching dot product
+  // (if the matches lie above the mismatches at all). Moving b or pressing a 1/tau-and-b preset
+  // counts as setting b; Reset forgets it.
   let bTouched = false;
   function autoB() {
     const D = dots();
@@ -456,7 +508,7 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
     if (st.mode === mode) return;
     st.mode = mode;
     if (mode === "sigmoid" && !bTouched && st.b === 0) { st.b = autoB(); bTouched = true; }
-    finish(true);
+    finish(true);   // the right grid changes its meaning, so a mode switch does not flash
   }
   document.querySelectorAll("#table-modes button").forEach(bt => bt.addEventListener("click", () => setMode(bt.dataset.mode)));
   $("table-reset").addEventListener("click", () => {
@@ -481,6 +533,7 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
     }
   });
   $("table-dot").addEventListener("change", () => { writeUrl(); announce(); });
+  // The left grid is one tab stop, and its arrow keys move the selection.
   $("table-D").addEventListener("keydown", ev => {
     const d = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[ev.key];
     if (!d || ev.target !== $("table-D")) return;
@@ -489,6 +542,7 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
   });
   window.addEventListener("resize", () => { syncHeads(); placeFrames(); });
 
+  // ------------------------------------------------------------- URL state
   const pre = "table.";
   function writeUrl() {
     try {
@@ -502,14 +556,14 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
       const ed = Object.keys(st.edits).sort().map(k => k + "," + fix(st.edits[k], 2)).join(";");
       if (ed) mine[pre + "edits"] = ed;
       if (st.bslider) mine[pre + "bslider"] = "on";
-      const drop = [pre + "edits", pre + "bslider"];
+      const drop = [pre + "edits", pre + "bslider"];   // written only when they carry something
       const parts = [];
       u.searchParams.forEach((v, k) => { if (!(k in mine) && drop.indexOf(k) < 0) parts.push(keepReadable(k) + "=" + keepReadable(v)); });
       for (const k in mine) parts.push(k + "=" + mine[k]);
       u.search = "?" + parts.join("&");
       if (!u.hash) u.hash = "#table";
       history.replaceState(null, "", u.toString());
-    } catch (e) {  }
+    } catch (e) { /* a page opened from disk may refuse; the page still works */ }
   }
   function readUrl() {
     let p;
@@ -540,6 +594,7 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
     $("table-live").textContent = t;
   }
 
+  // ----------------------------------------------------------------- start
   readUrl();
   syncHeads();
   render(true);
@@ -547,6 +602,8 @@ function keepReadable(v) { return encodeURIComponent(v).replace(/%2C/g, ",").rep
   writeUrl();
   announce();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { syncHeads(); placeFrames(); });
+  // Exposed for the browser check, read-only.
+  window.table6 = { state: () => JSON.parse(JSON.stringify(Object.assign({}, st, { invtau: invTau(), dots: dots() }))), compute: () => tableCompute(dots(), invTau(), st.b) };
 })();
 </script>
 </body>

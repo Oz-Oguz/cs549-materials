@@ -135,6 +135,20 @@
 <h2 data-t="446" data-unit="Transformers" data-demo="attention#lookup" data-label="Explore attention">Scaled dot-product attention</h2>
 <p>Project the embeddings into <strong>queries</strong> <span class="math inline">Q</span>, <strong>keys</strong> <span class="math inline">K</span> and <strong>values</strong> <span class="math inline">V</span>. Each query compares itself with every allowed key of width <span class="math inline">d_k</span>.</p>
 <p><span class="math display">\operatorname{Attention}(Q,K,V)=\operatorname{softmax}_{\rm row}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V</span></p>
+<div class="attention-film default-only">
+<div class="attention-steps" role="group" aria-label="Pause on an attention step">
+  <button data-at="0">1 · Embed</button>
+  <button data-at="2.958333">2 · Project Q, K, V</button>
+  <button data-at="6">3 · Scores</button>
+  <button data-at="8.958333">4 · Softmax</button>
+  <button data-at="12">5 · Weighted sum</button>
+  <button class="attention-play">Play (P)</button>
+</div>
+<figure>
+<img src="assets/attention.png" data-video="assets/attention.mp4" alt="The query for “spoon” attends to all six words in “The robot picked up the spoon”." />
+<figcaption aria-hidden="true">The query for “spoon” attends to all six words in “The robot picked up the spoon”.</figcaption>
+</figure>
+</div>
 <div class="compare">
 <table>
 <thead>
@@ -168,6 +182,7 @@
 </blockquote>
 <div class="credit">
 <p><a href="https://arxiv.org/pdf/1706.03762#page=4">Vaswani et al. (2017), §3.2</a></p>
+<p><a href="https://youtu.be/imSTfMJjp7M?t=463" class="explainer-link default-only">Mees · ETH animation ↗</a></p>
 </div>
 <div class="notes">
 <p></p>
@@ -214,7 +229,7 @@
       <text x="480" y="164" text-anchor="start">Decoder</text>
       <text class="sub" x="796" y="164" text-anchor="end">× N layers</text>
     </g>
-
+    <!-- Data moves upward. Each sublayer is added to its own input and normalized. -->
     <g class="flow" marker-end="url(#arch-arrow)">
       <path d="M194 664 V627"/><path d="M194 595 V566"/><path d="M194 492 V478"/><path d="M194 438 V424"/><path d="M194 374 V360"/>
       <path d="M638 664 V627"/><path d="M638 595 V566"/><path d="M638 492 V478"/><path d="M638 438 V424"/>
@@ -514,7 +529,7 @@ How much does accuracy improve when we put more examples in the prompt?</p>
 <figure>
   <img src="assets/chinchilla-fig2.png" alt="Training loss, optimal model size and optimal token count versus compute. Blue GPT-1, GPT-2 and GPT-3 points overlay the model size and token panels.">
   <svg viewBox="0 0 4096 1080" aria-hidden="true">
-
+    <!-- Approximate ETH markers. Both x axes use 6ND. See the S17 tick calibration in README.md. -->
     <g id="gpt" font-family="Arial, Helvetica, sans-serif" font-size="64" font-weight="bold" text-anchor="middle" fill="#133e85" stroke="white" stroke-width="14" stroke-linejoin="round" paint-order="stroke fill">
     <g id="parameters">
       <g id="GPT-1-N" transform="translate(1652.25 794.19)">
@@ -647,7 +662,7 @@ How much does accuracy improve when we put more examples in the prompt?</p>
         <path d="M0 0 L5 2.5 L0 5 Z" fill="#465c76"/>
       </marker>
     </defs>
-
+    <!-- The two branches point to separate spans of the same sequence. -->
     <g fill="none" stroke="#465c76" stroke-width="4" marker-end="url(#llava-arrow)">
       <path d="M187 66 H242"/>
       <path d="M468 66 H522"/>
@@ -715,10 +730,12 @@ How much does accuracy improve when we put more examples in the prompt?</p>
 </section>
 <section id="S23" class="level2 side" data-t="2020" data-unit="Vision and language">
 <h2 class="side" data-t="2020" data-unit="Vision and language">Flamingo reads visual features through cross-attention</h2>
-<p>A <strong>Perceiver Resampler</strong> converts visual features into a fixed number of vectors per image or video.</p>
-<p>At selected layers, <span class="math inline">x</span> supplies a text query and <span class="math inline">v</span> supplies visual keys and values.</p>
-<p><span class="math display">x&#39;=x+\tanh(\alpha)\,\mathrm{CrossAttn}(x,v)</span></p>
-<p>The gate starts at <span class="math inline">\alpha=0</span>. What does the language model see at initialization?</p>
+<p>At selected layers, contextualized text embeddings <span class="math inline">x</span> attend to visual embeddings <span class="math inline">v</span> from the <strong>Perceiver Resampler</strong>.</p>
+<p><span class="math display">\begin{gathered}
+Q=xW_Q,\quad K=vW_K,\quad V=vW_V\\
+x&#39;=x+\tanh(\alpha)\,\mathrm{Attention}(Q,K,V)
+\end{gathered}</span></p>
+<p>At initialization, <span class="math inline">\alpha=0</span>, so <span class="math inline">x&#39;=x</span>.</p>
 <figure>
 <img src="assets/flamingo.png" alt="A frozen language model reads the resampled visual features at gated cross-attention layers." />
 <figcaption aria-hidden="true">A frozen language model reads the resampled visual features at gated cross-attention layers.</figcaption>
@@ -734,14 +751,20 @@ How much does accuracy improve when we put more examples in the prompt?</p>
 <p></p>
 </div>
 </section>
-<section id="S24" class="level2" data-t="2129" data-unit="Vision and language">
-<h2 data-t="2129" data-unit="Vision and language">Joint pretraining across modalities</h2>
-<p>A training sequence can interleave multiple kinds of data. Each modality needs a representation that the shared model can process.</p>
+<section id="S24" class="level2 side" data-t="2129" data-unit="Vision and language">
+<h2 class="side" data-t="2129" data-unit="Vision and language">Joint pretraining across modalities</h2>
+<p><strong>Input</strong><br />
+Interleaved tokens from multiple modalities</p>
+<p><strong>Training</strong><br />
+One shared Transformer trained from scratch</p>
+<p><strong>Output</strong><br />
+Text, optionally images</p>
+<p><strong>Chameleon</strong><br />
+Image and text tokens</p>
 <figure>
-<img src="assets/modalities.png" alt="Possible sequences for captioning, audio transcription, video questions and multimodal reasoning." />
-<figcaption aria-hidden="true">Possible sequences for captioning, audio transcription, video questions and multimodal reasoning.</figcaption>
+<img src="assets/modalities-full.png" alt="Image, audio, video and text encoders feed interleaved tokens into a shared Transformer that generates text and optionally images." />
+<figcaption aria-hidden="true">Image, audio, video and text encoders feed interleaved tokens into a shared Transformer that generates text and optionally images.</figcaption>
 </figure>
-<p><strong>Chameleon</strong> is an image–text example. It learns from sequences of discrete image and text tokens together.</p>
 <div class="credit">
 <p><a href="https://arxiv.org/abs/2405.09818">Chameleon Team (2024)</a> · Schematic of possible inputs</p>
 </div>
@@ -797,6 +820,73 @@ How much does accuracy improve when we put more examples in the prompt?</p>
 <p></p>
 </div>
 </section>
+<section id="S25A" class="level2 default-only" data-t="2230" data-unit="Vision and language">
+<h2 class="default-only" data-t="2230" data-unit="Vision and language">VLM taxonomy</h2>
+<div class="vlm-grid">
+<div class="early">
+<h3>
+Early fusion
+</h3>
+<p>One image–text input sequence</p>
+<ul>
+<li><a href="https://arxiv.org/abs/2310.03744">LLaVA-1.5</a> 2023 <span class="arch">CLIP ViT → MLP → Vicuna</span></li>
+<li><a href="https://huggingface.co/blog/idefics2">IDEFICS2</a> 2024 <span class="arch">SigLIP → Perceiver → Mistral</span></li>
+<li><a href="https://arxiv.org/abs/2412.03555">PaliGemma 2</a> 2024 <span class="arch">SigLIP → linear map → Gemma 2</span></li>
+<li><a href="https://arxiv.org/abs/2412.05271">InternVL 2.5</a> 2024 <span class="arch">InternViT → MLP → LLM</span></li>
+<li><a href="https://arxiv.org/abs/2412.10302">DeepSeek-VL2</a> 2024 <span class="arch">Tiled SigLIP features → DeepSeekMoE</span></li>
+<li><a href="https://arxiv.org/abs/2502.13923">Qwen2.5-VL</a> 2025 <span class="arch">Dynamic-resolution ViT + window attention</span></li>
+<li><a href="https://huggingface.co/microsoft/Phi-4-multimodal-instruct">Phi-4-multimodal</a> 2025 <span class="arch">SigLIP + modality-specific LoRAs</span></li>
+<li><a href="https://arxiv.org/abs/2503.19786">Gemma 3</a> 2025 <span class="arch">SigLIP → 256 soft tokens per crop</span></li>
+<li><a href="https://arxiv.org/abs/2511.21631">Qwen3-VL</a> 2025 <span class="arch">DeepStack + interleaved MRoPE</span></li>
+<li><a href="https://docs.mistral.ai/models/mistral-large-3-25-12/">Mistral Large 3</a> 2025 <span class="arch">Sparse MoE · 41B active / 675B total</span></li>
+</ul>
+</div>
+<div class="late">
+<h3>
+Late fusion
+</h3>
+<p>Text queries visual memory</p>
+<ul>
+<li><a href="https://arxiv.org/abs/2204.14198">Flamingo</a> 2022 <span class="arch">Perceiver + gated cross-attention</span></li>
+<li><a href="https://huggingface.co/meta-llama/Llama-3.2-90B-Vision">Llama 3.2 Vision</a> 2024 <span class="arch">Vision adapter → Llama 3.1</span></li>
+<li><a href="https://arxiv.org/abs/2409.11402">NVLM-X</a> 2024 <span class="arch">InternViT-6B + cross-attention</span></li>
+</ul>
+<div class="unknown">
+<h3>
+Fusion undisclosed
+</h3>
+<p>Reported capabilities or system design</p>
+<ul>
+<li><a href="https://openai.com/index/gpt-4v-system-card/">GPT-4V</a> 2023 <span class="arch">Image and text inputs → text</span></li>
+<li><a href="https://openai.com/index/gpt-5-system-card/">GPT-5</a> 2025 <span class="arch">Router selects fast or reasoning model</span></li>
+</ul>
+</div>
+</div>
+<div class="native">
+<h3>
+Natively multimodal
+</h3>
+<p>Joint multimodal training</p>
+<ul>
+<li><a href="https://blog.google/technology/ai/google-gemini-ai/">Gemini 1.0</a> 2023 <span class="arch">Joint text, image, audio and video training</span></li>
+<li><a href="https://arxiv.org/abs/2405.09818">Chameleon</a> 2024 <span class="arch">Discrete image and text tokens</span></li>
+<li><a href="https://openai.com/index/hello-gpt-4o/">GPT-4o</a> 2024 <span class="arch">One network for text, vision and audio</span></li>
+<li><a href="https://ai.meta.com/blog/llama-4-multimodal-intelligence/">Llama 4</a> 2025 <span class="arch">Early fusion + mixture of experts</span></li>
+<li><a href="https://blog.google/products/gemini/gemini-3/">Gemini 3</a> 2025 <span class="arch">Multimodal reasoning + Deep Think mode</span></li>
+<li><a href="https://huggingface.co/docs/transformers/model_doc/qwen3_5">Qwen3.5</a> 2026 <span class="arch">Gated DeltaNet + full attention</span></li>
+</ul>
+<blockquote>
+<p><strong>Categories overlap.</strong> Chameleon and Llama 4 both use early fusion and joint pretraining.</p>
+</blockquote>
+</div>
+</div>
+<div class="credit">
+<p><a href="https://youtu.be/imSTfMJjp7M?t=2230">Adapted from Mees · ETH Lecture 7, slide 26</a> · Select a model for its source</p>
+</div>
+<div class="notes">
+<p></p>
+</div>
+</section>
 <section id="S26" class="level2 divider" data-t="2314" data-unit="Robot actions">
 <h2 class="divider" data-t="2314" data-unit="Robot actions">Can the next token move a robot?</h2>
 <p>We can ask a model to describe a scene. What should it predict to act on the scene?</p>
@@ -807,26 +897,26 @@ How much does accuracy improve when we put more examples in the prompt?</p>
 <p></p>
 </div>
 </section>
-<section id="S27" class="level2" data-t="2374" data-unit="Robot actions" data-demo="catch#delay" data-label="Test a delay">
-<h2 data-t="2374" data-unit="Robot actions" data-demo="catch#delay" data-label="Test a delay">Vision, language and action</h2>
+<section id="S27" class="level2" data-t="2374" data-unit="Robot actions" data-demo="vla#instruction" data-label="Change the instruction">
+<h2 data-t="2374" data-unit="Robot actions" data-demo="vla#instruction" data-label="Change the instruction">Vision, language and action</h2>
 <p>A <strong>vision-language-action model (VLA)</strong> can condition its action predictions on an instruction and an image.</p>
 <figure>
 <img src="assets/instruction.png" data-figure="answer-action" data-before="assets/answer.png" alt="The instruction “Pick up the spoon” and a tabletop view condition a robot command." />
 <figcaption aria-hidden="true">The instruction “Pick up the spoon” and a tabletop view condition a robot command.</figcaption>
 </figure>
 <blockquote>
-<p>If the robot needs to know whether the gripper is moving, which observations must we supply?</p>
+<p>Same image, different instructions. How should the robot’s next action change?</p>
 </blockquote>
 <div class="notes">
 <p></p>
 </div>
 </section>
-<section id="S28" class="level2 side" data-t="2420" data-unit="Robot actions">
-<h2 class="side" data-t="2420" data-unit="Robot actions">Turning continuous actions into discrete tokens</h2>
-<p>Both RT-2 and OpenVLA divide each action coordinate into <strong>256 bins</strong>.</p>
+<section id="S28" class="level2 side" data-t="2420" data-unit="Robot actions" data-notes-demo="vla#tokens">
+<h2 class="side" data-t="2420" data-unit="Robot actions" data-notes-demo="vla#tokens">Turning continuous actions into discrete tokens</h2>
+<p>The diagram shows <strong>256 bins</strong> for one action coordinate.</p>
 <ul>
 <li>RT-2 uses the coordinate’s training range.</li>
-<li>OpenVLA uses its 1st and 99th percentiles to reduce the influence of outliers. It reassigns 256 rarely used token IDs.</li>
+<li>OpenVLA uses its 1st and 99th percentiles to reduce the influence of outliers. Its decoder uses 256 grid points and 255 intervals.</li>
 </ul>
 <p>One seven-dimensional action takes seven tokens with this scheme.</p>
 <figure>
@@ -840,8 +930,12 @@ How much does accuracy improve when we put more examples in the prompt?</p>
 <p></p>
 </div>
 </section>
-<section id="S29" class="level2 side" data-t="2571" data-unit="Robot actions" data-demo="chunking#overlap" data-label="Read one column">
-<h2 class="side" data-t="2571" data-unit="Robot actions" data-demo="chunking#overlap" data-label="Read one column">Action chunking and temporal ensembling</h2>
+<section id="S29" class="level2 side" data-t="2571" data-unit="Robot actions" data-demo="chunking#reach" data-label="Moving target">
+<h2 class="side" data-t="2571" data-unit="Robot actions" data-demo="chunking#reach" data-label="Moving target">Action chunking and temporal ensembling</h2>
+<div class="recap default-only">
+<p><strong>1. Partial observability</strong><br>Reactive policy vs. history-aware policy</p>
+<p><strong>2. Temporal consistency</strong><br>Jerky motion vs. smooth motion</p>
+</div>
 <p>A <strong>chunk</strong> predicts <span class="math inline">k</span> actions together, from <span class="math inline">a_t</span> through <span class="math inline">a_{t+k-1}</span>. Executing them all delays feedback until the next query.</p>
 <p>With <strong>temporal ensembling</strong>, query at every step. Average the <span class="math inline">n</span> predictions for the <strong>same execution time</strong> <span class="math inline">u</span>. Positive <span class="math inline">m</span> favors older predictions.</p>
 <figure>
@@ -856,8 +950,8 @@ How much does accuracy improve when we put more examples in the prompt?</p>
 <p></p>
 </div>
 </section>
-<section id="S30" class="level2 side" data-t="2720" data-unit="Robot actions" data-demo="act#inside" data-label="Look inside a chunk">
-<h2 class="side" data-t="2720" data-unit="Robot actions" data-demo="act#inside" data-label="Look inside a chunk">ACT predicts continuous joint targets at 50 Hz</h2>
+<section id="S30" class="level2 side" data-t="2720" data-unit="Robot actions" data-demo="act#disturb" data-label="Moved cube">
+<h2 class="side" data-t="2720" data-unit="Robot actions" data-demo="act#disturb" data-label="Moved cube">ACT predicts continuous joint targets at 50 Hz</h2>
 <p><strong>Action Chunking with Transformers (ACT)</strong> trains a conditional VAE to predict a sequence of joint targets for two arms.</p>
 <p>The paper’s <span class="math inline">k=100</span> example spans <strong>2 seconds</strong>. That chunk contains <span class="math inline">100 \times 14=1{,}400</span> values.</p>
 <figure>
@@ -871,9 +965,14 @@ How much does accuracy improve when we put more examples in the prompt?</p>
 <p></p>
 </div>
 </section>
-<section id="S31" class="level2" data-t="2799" data-unit="Action compression" data-demo="fast#bins" data-label="Compare rates">
-<h2 data-t="2799" data-unit="Action compression" data-demo="fast#bins" data-label="Compare rates">Why can per-step binning fail at high frequency?</h2>
-<p>Sample the same smooth motion for one second. One normalized coordinate follows <span class="math inline">x(t)=t/16</span> for <span class="math inline">0\le t&lt;1</span>. Its bin is <span class="math inline">\lfloor 128(1+x(t))\rfloor</span>.</p>
+<section id="S31" class="level2 rates" data-t="2799" data-unit="Action compression" data-notes-demo="fast#bins">
+<h2 class="rates" data-t="2799" data-unit="Action compression" data-notes-demo="fast#bins">More action tokens, but more information?</h2>
+<svg class="rate-plot" viewBox="0 0 1200 218" role="img" aria-labelledby="rates-title rates-desc">
+<title id="rates-title">
+The same one-second motion sampled at 5 Hz and 50 Hz
+</title>
+<desc id="rates-desc">Each horizontal band is one bin. At 5 Hz the first five samples fall into five different bins. At 50 Hz the first five samples all fall into bin 128, even though the position increases.</desc> <defs> <g id="rate-axes"> <text x="-12" y="-14" text-anchor="end" font-size="17" fill="#465c76">Bin ID</text> <rect width="500" height="144" fill="#f5f8fc"/> <path d="M0 9H500 M0 45H500 M0 81H500 M0 117H500" stroke="#e1eaf5" stroke-width="18"/> <rect y="126" width="500" height="18" fill="#d9f1ea"/> <path d="M0 0V144H500" fill="none" stroke="#6a7f99" stroke-width="1.5"/> <path d="M0 144L500 0" stroke="#25659e" stroke-width="2.5"/> <g fill="#465c76" font-size="18"> <g text-anchor="end"><text x="-13" y="16">135</text><text x="-13" y="88">131</text><text x="-13" y="142" fill="#00665d">128</text></g> <text y="169">0 s</text><text x="250" y="169" text-anchor="middle">0.5 s</text><text x="500" y="169" text-anchor="end">1 s</text> </g> </g> <g id="rate-five"> <circle r="4.7"/><circle cx="10" cy="-2.88" r="4.7"/><circle cx="20" cy="-5.76" r="4.7"/><circle cx="30" cy="-8.64" r="4.7"/><circle cx="40" cy="-11.52" r="4.7"/> </g> </defs> <g fill="#163f77" font-size="23" font-weight="650"> <text x="65" y="25">5 Hz · One sample every 200 ms</text> <text x="675" y="25">50 Hz · One sample every 20 ms</text> </g> <g transform="translate(65 39)"> <use href="#rate-axes"/> <g fill="#00776b" stroke="white" stroke-width="1.5"> <circle cy="144" r="7"/><circle cx="100" cy="115.2" r="7"/><circle cx="200" cy="86.4" r="7"/><circle cx="300" cy="57.6" r="7"/><circle cx="400" cy="28.8" r="7"/> </g> </g> <g transform="translate(675 39)"> <use href="#rate-axes"/> <g stroke="white" stroke-width="1" fill="#164d91"> <use href="#rate-five" y="144" fill="#00776b"/> <use href="#rate-five" x="50" y="129.6"/><use href="#rate-five" x="100" y="115.2"/> <use href="#rate-five" x="150" y="100.8"/><use href="#rate-five" x="200" y="86.4"/> <use href="#rate-five" x="250" y="72"/><use href="#rate-five" x="300" y="57.6"/> <use href="#rate-five" x="350" y="43.2"/><use href="#rate-five" x="400" y="28.8"/> <use href="#rate-five" x="450" y="14.4"/> </g> <path d="M28 120V36H46" fill="none" stroke="#00776b" stroke-width="2"/> <text x="54" y="43" fill="#00665d" font-size="20" font-weight="650">First 5 samples in bin 128</text> </g>
+</svg>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -883,8 +982,8 @@ How much does accuracy improve when we put more examples in the prompt?</p>
 <thead>
 <tr>
 <th style="text-align: left;">Control rate</th>
-<th style="text-align: left;">First five bin IDs for one coordinate</th>
-<th style="text-align: right;">Tokens for 7 coordinates in 1 s</th>
+<th style="text-align: left;">First five tokens for one coordinate</th>
+<th style="text-align: right;">Tokens/s for 7 coordinates</th>
 </tr>
 </thead>
 <tbody>
@@ -895,14 +994,18 @@ How much does accuracy improve when we put more examples in the prompt?</p>
 </tr>
 <tr>
 <td style="text-align: left;">50 Hz</td>
-<td style="text-align: left;">128, 128, 128, 128, 128</td>
-<td style="text-align: right;">350</td>
+<td style="text-align: left;"><strong>128, 128, 128, 128, 128</strong></td>
+<td style="text-align: right;"><strong>350</strong></td>
 </tr>
 </tbody>
 </table>
-<p>A model can learn to repeat a token and still miss a critical change in motion.</p>
+<ul>
+<li><strong>Redundancy</strong> — The robot keeps moving while the token stays the same.</li>
+<li><strong>Learning shortcut</strong> — Repeating the last token can miss a change in motion.</li>
+<li><strong>Computational cost</strong> — 50 Hz requires 10× as many tokens for the same motion.</li>
+</ul>
 <blockquote>
-<p>Which representation could describe the motion of the whole chunk?</p>
+<p>Can we tokenize the <strong>trajectory</strong> instead of individual actions?</p>
 </blockquote>
 <div class="credit">
 <p>Worked example based on <a href="https://arxiv.org/html/2501.09747v1#S4">Pertsch et al. (2025), §IV</a></p>
@@ -911,16 +1014,29 @@ How much does accuracy improve when we put more examples in the prompt?</p>
 <p></p>
 </div>
 </section>
-<section id="S32" class="level2" data-t="2945" data-unit="Action compression" data-demo="fast#codec" data-label="Decode a chunk">
-<h2 data-t="2945" data-unit="Action compression" data-demo="fast#codec" data-label="Decode a chunk">FAST compresses a whole action chunk</h2>
-<p>Apply a <strong>discrete cosine transform (DCT)</strong> along time for each normalized action coordinate. Quantize the coefficients with <span class="math inline">\bar C=\operatorname{round}(\gamma C)</span>.</p>
+<section id="S32" class="level2" data-t="2945" data-unit="Action compression" data-demo="fast#real" data-label="Watch ALOHA">
+<h2 data-t="2945" data-unit="Action compression" data-demo="fast#real" data-label="Watch ALOHA">FAST encodes the shape of a trajectory</h2>
+<p>Sampling faster adds many near-duplicate actions. For smooth motion, a <strong>discrete cosine transform (DCT)</strong> captures most of the trajectory’s shape in a few <strong>low-frequency coefficients</strong>.</p>
 <figure>
-<img src="assets/fast.png" alt="DCT, quantization, frequency-first interleaving across dimensions and byte-pair encoding." />
-<figcaption aria-hidden="true">DCT, quantization, frequency-first interleaving across dimensions and byte-pair encoding.</figcaption>
+  <img src="assets/fast.png" alt="FAST encoding. In Step 3, each row is one action dimension. Columns run from DC (zero frequency, proportional to the mean) to higher cosine frequencies. Read down each column before applying BPE.">
+  <svg viewBox="0 0 1416 515" aria-hidden="true" font-family="Arial, sans-serif" font-size="21" font-weight="bold" text-anchor="middle">
+    <g fill="#164d91">
+      <text x="1191" y="17">Increasing frequency</text>
+      <path d="M1036 10h42m226 0h43m-9-6 9 6-9 6" fill="none" stroke="#164d91" stroke-width="3"/>
+      <text x="1054" y="48" fill="#006857">DC</text>
+      <text x="1100" y="48">1</text><text x="1146" y="48">2</text><text x="1191" y="48">3</text>
+      <text x="1237" y="48">4</text><text x="1283" y="48">5</text><text x="1329" y="48">6</text>
+    </g>
+    <g fill="#006857">
+      <text x="1011" y="80">d₁</text><text x="1011" y="116">d₂</text><text x="1011" y="153">d₃</text>
+      <text x="1011" y="189">d₄</text><text x="1011" y="226">d₅</text>
+      <text transform="translate(1378 146) rotate(-90)">Action dimensions</text>
+    </g>
+  </svg>
 </figure>
-<p>Read across coordinates from low to high frequency. Apply <strong>BPE</strong> to the integer stream. Rounding loses precision. BPE preserves the integers exactly.</p>
+<p>Many coefficients round to zero. <strong>BPE</strong> packs repeated patterns into <strong>fewer tokens per chunk</strong>.</p>
 <div class="credit">
-<p><a href="https://arxiv.org/html/2501.09747v1#S5">Pertsch et al. (RSS 2025), Algorithm 1</a></p>
+<p><a href="https://arxiv.org/html/2501.09747v1#S5">Pertsch et al. (RSS 2025), §V and Algorithm 1</a></p>
 </div>
 <div class="notes">
 <p></p>
@@ -971,25 +1087,25 @@ How much does accuracy improve when we put more examples in the prompt?</p>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;">What happened before this image?</td>
-<td style="text-align: left;">Supply history or a state estimate that captures the missing information.</td>
+<td style="text-align: left;">What happened before the current observation?</td>
+<td style="text-align: left;">Supply history or a state estimate.</td>
 </tr>
 <tr>
 <td style="text-align: left;">How should the robot use an instruction?</td>
-<td style="text-align: left;">Connect language and image features through attention.</td>
+<td style="text-align: left;">Connect language and visual features through attention.</td>
 </tr>
 <tr>
-<td style="text-align: left;">How should it coordinate the next second?</td>
-<td style="text-align: left;">Predict a chunk of actions and decide how often to replan.</td>
+<td style="text-align: left;">How should the robot coordinate its next actions?</td>
+<td style="text-align: left;">Predict an action chunk and decide how often to replan.</td>
 </tr>
 <tr>
 <td style="text-align: left;">How many tokens should motion take?</td>
-<td style="text-align: left;">Compare per-step bins with a compressed representation of the chunk.</td>
+<td style="text-align: left;">Compare per-step bins with compressed action representations.</td>
 </tr>
 </tbody>
 </table>
 <blockquote>
-<p>For the spoon task, when would you want the robot to reconsider its plan?</p>
+<p>What should a robot remember, what should it attend to, and what should it predict?</p>
 </blockquote>
 <div class="notes">
 <p></p>

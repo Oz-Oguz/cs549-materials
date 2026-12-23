@@ -1582,12 +1582,31 @@ function image(key, b64, onReady) {
   let e = imgCache.get(key);
   if (!e) {
     const img = new Image();
-    e = {img, ok: false};
-    img.onload = () => { e.ok = true; onReady(); };
+    e = {img, ok: false, onReady};
+    img.onload = () => { e.ok = true; if (e.onReady) e.onReady(); };
     img.src = 'data:image/webp;base64,' + b64;
     imgCache.set(key, e);
   }
+  if (!e.ok && onReady) e.onReady = onReady;
   return e.ok ? e.img : null;
+}
+
+// fitCanvas clears the bitmap. Keep the previous camera view until its replacement
+// is ready, and decode the next 60 ms without scheduling extra paints.
+function paintCamera(cv, scheme, kind, frame) {
+  const prefix = run.runId + '|' + (kind === 'crop' ? scheme + '|' : '') + kind + '|';
+  if (!frame) return fitCanvas(cv);
+  const im = image(prefix + frame.t, frame.data, later);
+  if (playing) {
+    for (let t = td + 1; t <= Math.min(td + 3, run.lastT); t++) {
+      const next = run.frameAt(scheme, kind, t);
+      if (next && next.t === t) image(prefix + t, next.data);
+    }
+  }
+  if (!im) return null;
+  const view = fitCanvas(cv);
+  view.g.drawImage(im, 0, 0, view.w, view.h);
+  return view;
 }
 let renderQueued = false;
 function later() { if (!renderQueued) { renderQueued = true; requestAnimationFrame(() => { renderQueued = false; render(); }); } }
@@ -1852,12 +1871,11 @@ function renderInside() {
   $('inSceneRec').hidden = !replay;
   // network frame
   const cv = $('inNet');
-  const {g, w, h} = fitCanvas(cv);
   const nf = have ? netFrame(td) : null;
+  const view = paintCamera(cv, scheme, 'net', nf);
   let cap = '';
   if (nf) {
-    const im = image(run.runId + '|net|' + nf.t, nf.data, later);
-    if (im) g.drawImage(im, 0, 0, w, h);
+    const w = view ? view.w : Math.round(cv.getBoundingClientRect().width);
     const share = C.fixed(100 * w / 640, 0) + ' %';
     if (!replay) cap = 'Exact network input (shown at ' + share + ')';
     else {
@@ -1869,10 +1887,7 @@ function renderInside() {
   } else if (info.notRecorded) cap = 'not recorded (live only)';
   $('inNetCap').textContent = cap;
   $('inNetCap').hidden = !cap;
-  const sc = $('inScene');
-  const s2 = fitCanvas(sc);
-  const sf = have ? run.frameAt(scheme, 'scene', td) : null;
-  if (sf) { const im = image(run.runId + '|scene|' + sf.t, sf.data, later); if (im) s2.g.drawImage(im, 0, 0, s2.w, s2.h); }
+  paintCamera($('inScene'), scheme, 'scene', have ? run.frameAt(scheme, 'scene', td) : null);
   // chunk bookkeeping
   const rw = C.rows(scheme, Math.min(td, T_MAX));
   const q = have ? run.query(scheme, rw.tq) : null;
@@ -2147,11 +2162,11 @@ function renderCompare() {
 }
 function drawFrame(scheme, have, s) {
   const cv = CMP.frames[scheme];
-  const {g, w, h} = fitCanvas(cv);
   const lab = $('cmpMoved-' + scheme);
+  const view = paintCamera(cv, scheme, 'crop', have ? run.frameAt(scheme, 'crop', td) : null);
+  if (!view) return;
+  const {g, w, h} = view;
   if (!have) { lab.hidden = true; if (info.notRecorded) { txt(g, 'not recorded (live only)', w / 2, h / 2, {align: 'center', color: COL.muted}); } return; }
-  const f = run.frameAt(scheme, 'crop', td);
-  if (f) { const im = image(run.runId + '|' + scheme + '|crop|' + f.t, f.data, later); if (im) g.drawImage(im, 0, 0, w, h); }
   const ev = stage === 'disturb' ? run.disturbEvent(scheme) : null;
   const show = ev && td >= ev.t && td < ev.t + 50;
   lab.hidden = !show;

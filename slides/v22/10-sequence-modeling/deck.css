@@ -89,11 +89,51 @@ table { width: 100%; border-collapse: collapse; font-size: 1.88cqw; line-height:
 th, td { padding: .97cqw 1.1cqw; border-bottom: .1cqw solid var(--line) }
 th { background: #e9f0f8; color: #163f77; font-weight: 650 }
 tbody tr:nth-child(even) { background: #f8fafd }
-
+/* Use the classroom widths below in place of Pandoc's equal columns. */
 col { width: auto !important }
 td:first-child { font-weight: 600 }
+.vlm-grid { display: grid; grid-template-columns: 1.04fr 1fr 1.04fr; gap: 1cqw; font-size: 1.43cqw; line-height: 1.12 }
+.vlm-grid .early { --tone: #724208; --tint: #fcf3e1 }
+.vlm-grid .late { --tone: #403980; --tint: #f0effc }
+.vlm-grid .native { --tone: #075d50; --tint: #e4f6ef }
+.vlm-grid .unknown { --tone: #45566a; --tint: #eff3f7; margin-top: 1.55cqw }
+.vlm-grid h3 { margin: 0; padding: .48cqw .8cqw; background: var(--tone); color: white; font-size: 1.94cqw }
+.vlm-grid h3 + p { padding: .43cqw .8cqw; color: var(--tone); font-weight: 550; background: var(--tint) }
+.vlm-grid ul { padding: 0 }
+.vlm-grid li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; margin-top: .15cqw; padding: .10cqw .8cqw; color: var(--tone); background: var(--tint); font-variant-numeric: tabular-nums }
+.vlm-grid a { font-weight: 650; font-size: 1.54cqw; color: inherit; text-decoration: none }
+.vlm-grid .arch { grid-column: 1 / -1; color: var(--ink); font-size: 1.33cqw }
+.vlm-grid :is(.late,.native) li { padding-block: .46cqw }
+.vlm-grid a:is(:hover,:focus-visible) { text-decoration: underline }
+.vlm-grid blockquote { margin-top: 1.55cqw; padding: 1cqw; line-height: 1.28; border-color: var(--tone); background: var(--tint) }
+.vlm-grid strong { color: var(--tone) }
 #S25 th:first-child, #S31 th:first-child { width: 19% }
 #S31 th:last-child { width: 36% }
+/* The chart stays fixed while the class interprets the paired outcomes. */
+.pilot .body { gap: 1.35cqw; padding: .9cqw 0 }
+.pilot-intro { font-size: 1.66cqw; color: #415975 }
+.pilot-panels { display:grid; grid-template-columns: 62cqw 1fr; gap: 2.3cqw; align-items:center }
+.pilot-plot,.pilot-vote { grid-area: 1/1; aspect-ratio:800/440 }
+.pilot-plot svg { width:100%; height:100%; display:block }
+.pilot-vote { display:flex; flex-direction:column; justify-content:center; gap:1.7cqw; padding:3cqw; background:#f2f6fb; border-radius:.9cqw }
+.pilot-kicker { color:#174c85; font-size:1.35cqw; font-weight:700; letter-spacing:.06em; text-transform:uppercase }
+.pilot-question { font-size:2.65cqw; line-height:1.23; font-weight:650; text-wrap:balance }
+.pilot-bins { display:flex; gap:.7cqw; font-size:1.45cqw; font-weight:600 }
+.pilot-bins span { padding:.6cqw .78cqw; background:white; border:.09cqw solid #b8c9dc; border-radius:.4cqw }
+.pilot-aside { grid-area:1/2; display:grid; gap:1.7cqw; font-size:1.62cqw; line-height:1.34 }
+.pilot-aside .pilot-kicker { margin-bottom:.55cqw }
+.pilot-aside > div + div { border-top:.1cqw solid var(--line); padding-top:1.55cqw }
+.pilot-aside .pilot-prompt + .pilot-answer { border:0; padding:0 }
+.pilot-delta { color:var(--red); font-size:2.7cqw; line-height:1.2; font-weight:700; margin-bottom:.5cqw }
+.pilot[data-step="1"] .pilot-plot,.pilot:not([data-step="1"]) .pilot-vote,
+.pilot[data-step="3"] .pilot-prompt,.pilot:not([data-step="3"]) .pilot-answer { display:none }
+
+#S31.rates .body { gap: .75cqw; padding-block: .7cqw; font-size: 1.87cqw }
+.rate-plot { display: block; width: 100%; min-height: 0; flex: 1 }
+#S31.rates :is(td,th) { padding-block: .25cqw }
+#S31.rates td strong { color: #00665d }
+#S31.rates li + li { margin-top: .1cqw }
+#S31.rates blockquote { padding-block: .54cqw; font-size: 2cqw }
 #S30 .math { white-space: nowrap }
 #S12 .algorithm {
   background: #f2f6fb; border-left: .3cqw solid var(--blue);
@@ -108,7 +148,7 @@ td:first-child { font-weight: 600 }
 #S15 th:nth-child(2) { width: 19% }
 #S35 th:first-child { width: 40% }
 figure { position: relative; flex: 1; min-height: 0 }
-
+/* Scale the chart annotations and the LLaVA diagram with their figures. */
 figure :is(img,video), figure > svg {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
 }
@@ -118,6 +158,7 @@ section.side .body {
   display: grid; grid-template-columns: 1fr 1.1fr; grid-template-rows: minmax(0, 1fr); gap: 2.5cqw;
 }
 section.side .body > div { font-size: 1.98cqw }
+#S24.side .body { grid-template-columns: 1fr 2.25fr }
 section.side .body > figure { align-self: stretch }
 footer {
   display: flex; gap: 1.5cqw; align-items: baseline; justify-content: space-between;
@@ -147,6 +188,25 @@ section:is(.cover,.divider) .body { justify-content: flex-start; gap: 3cqw; font
 section:is(.cover,.divider) .ribbon p { justify-content: start }
 section.references .body { font-size: 1.97cqw; gap: 2.2cqw }
 #S07 .body, #S13 .body { gap: 1.1cqw; font-size: 1.91cqw }
+.attention-film { display: flex; flex-direction: column; min-height: 0; flex: 1; gap: .5cqw }
+.attention-steps { display: flex; gap: .6cqw }
+.attention-steps button, .attention-mode {
+  font-size: 1.36cqw; font-weight: 600; padding: .27cqw .8cqw; color: var(--blue);
+}
+.attention-steps button { flex: auto }
+.attention-steps button[aria-pressed=true] { background: var(--blue); color: white }
+.attention-film video { cursor: pointer }
+#S07 .credit:has(.explainer-link) { justify-content: start; gap: 1cqw }
+#S07 .credit .explainer-link { background: none; color: var(--muted); font-weight: 400; font-size: inherit }
+@media screen {
+  #S07:not(.numeric) .body:has(.attention-film) { gap: .65cqw; padding-block: .65cqw }
+  #S07:not(.numeric) .body:has(.attention-film) > :is(p:first-child,.compare,blockquote),
+  #S07.numeric .attention-film { display: none }
+  #S07:not(.numeric) .body:has(.attention-film) > p:has(.display) { padding-block: .3cqw }
+}
+@media print {
+  .attention-film, .attention-mode, #S07 .credit p:has(.explainer-link) { display: none !important }
+}
 :is(#S07,#S13) :is(th,td) { padding-block: .6cqw }
 #S33 .body { font-size: 1.93cqw; gap: 1cqw }
 #S18 .body:has(.fit-key) {
@@ -187,13 +247,13 @@ section.references .body { font-size: 1.97cqw; gap: 2.2cqw }
 .attention-paths .visual { color: var(--blue); background: #e2efff }
 .attention-paths .text { color: #5a398d; background: #efe7fc }
 .attention-paths .arrow { font-size: 2.4cqw; color: var(--muted) }
-
+/* Keep both S08 captions over their diagrams and leave room for the last row. */
 #S08 .body { gap: .58cqw; padding-block: .85cqw; font-size: 1.92cqw }
 #S08 ul { display: flex; justify-content: space-between; padding: 0; list-style: none }
 #S08 li { width: 42.2%; margin: 0; text-align: center }
 #S08 blockquote { padding-block: .65cqw }
 #S10 .body { grid-template-columns: 1.2fr 1fr }
-
+/* S09: the three bullets, the redrawn encoder–decoder diagram and the lecture's mask picture. */
 #S09 .body { grid-template-columns: 26cqw 1fr; gap: 2cqw }
 #S09 .body > div { font-size: 1.84cqw }
 #S09 figure { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.4cqw }
@@ -225,6 +285,15 @@ section.references .body { font-size: 1.97cqw; gap: 2.2cqw }
 #S16 .body, #S20 .body, #S28 .body { grid-template-columns: .9fr 1.2fr }
 #S30 .body { grid-template-columns: .73fr 1.27fr }
 #S29 > p { font-size: 1.87cqw }
+.recap { display: grid; grid-template-columns: 1fr 1fr; gap: 1cqw; margin-top: .85cqw }
+.recap p {
+  margin: 0; padding: .6cqw 1.2cqw; border-left: .32cqw solid #94a3b8;
+  background: #f1f4f8; color: var(--muted); font-size: 1.72cqw; line-height: 1.3;
+}
+.recap strong { color: inherit; font-size: 1.86cqw }
+.recap p:last-child { background: #fff1ee; color: var(--ink); border-color: var(--red) }
+.recap p:last-child strong { color: var(--red) }
+#S29:has(.recap) .body { padding-block: .8cqw }
 @media (max-width: 780px) {
   nav { font-size: 12px; gap: .25rem; padding: .3rem }
   nav b { display: none }
@@ -240,3 +309,5 @@ section.references .body { font-size: 1.97cqw; gap: 2.2cqw }
   }
   section:last-child { break-after: auto }
 }
+
+.pilot:not([data-step="3"]) #pilot-highlight { display:none }

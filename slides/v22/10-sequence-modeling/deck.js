@@ -36,11 +36,33 @@ slides.forEach((slide, i) => {
   const number = document.createElement('span');
   number.textContent = (i + 1) + ' / ' + slides.length;
   foot.append(slide.querySelector('.credit') || document.createElement('div'), number);
-  if (slide.dataset.demo) {
-    const [name, stage] = slide.dataset.demo.split('#');
+  const film = slide.querySelector('.attention-film');
+  if (film) {
+    const button = document.createElement('button');
+    button.className = 'attention-mode';
+    button.textContent = 'Two keys';
+    button.onclick = () => {
+      const numeric = slide.classList.toggle('numeric');
+      button.textContent = numeric ? 'Show animation' : 'Two keys';
+      if (numeric) clearClip();
+      else startClip(film.querySelector('img'));
+    };
+    foot.insertBefore(button, number);
+    film.querySelector('.attention-play').onclick = togglePlayback;
+    for (const step of film.querySelectorAll('[data-at]')) {
+      step.onclick = () => {
+        if (!video) return;
+        video.pause();
+        video.currentTime = Number(step.dataset.at) + 2;
+      };
+    }
+  }
+  if (slide.dataset.demo || slide.dataset.demoFile) {
+    const [name, stage] = (slide.dataset.demo || '').split('#');
     const demo = document.createElement('a');
     demo.className = 'demo-link';
-    demo.href = 'demos/' + name + '_10/' + name + '_10.html' + (name === 'act' ? '?act.mode=replay' : '') + '#' + stage;
+    if (slide.dataset.demoFile) demo.href = '../demos/' + slide.dataset.demoFile;
+    else demo.href = 'demos/' + name + '_10/' + name + '_10.html' + (name === 'act' ? '?act.mode=replay' : '') + '#' + stage;
     demo.textContent = 'Demo · ' + slide.dataset.label + ' ↗';
     foot.insertBefore(demo, number);
   }
@@ -48,7 +70,8 @@ slides.forEach((slide, i) => {
 
   const body = document.createElement('div');
   body.className = 'body';
-  title.after(body);
+  const recap = slide.querySelector(':scope > .recap');
+  (recap || title).after(body);
   // On two-column slides an equation following the figure spans both columns.
   const figure = slide.querySelector('figure');
   const endNotes = slide.querySelector('.notes');
@@ -91,6 +114,22 @@ function startClip(image) {
   clip.loop = true;
   clip.playsInline = true;
   clip.poster = image.src;
+  const film = image.closest('.attention-film');
+  if (film) {
+    const steps = Array.from(film.querySelectorAll('[data-at]'));
+    const control = film.querySelector('.attention-play');
+    const sync = () => {
+      if (video !== clip) return;
+      const index = steps.findLastIndex(step => clip.currentTime >= Number(step.dataset.at));
+      steps.forEach((step, i) => step.setAttribute('aria-pressed', String(i === index)));
+      control.textContent = clip.paused ? 'Play (P)' : 'Pause (P)';
+    };
+    clip.ontimeupdate = clip.onplay = sync;
+    clip.onseeked = () => { clip.classList.add('visible'); sync(); };
+    clip.addEventListener('pause', sync);
+    clip.onclick = togglePlayback;
+    sync();
+  }
   clip.setAttribute('aria-label', image.alt);
   play.hidden = false;
   play.textContent = 'Play clip (P)';
@@ -105,7 +144,8 @@ function startClip(image) {
   clip.onerror = () => {
     if (video !== clip) return;
     clearClip();
-    statusLine.textContent = 'Clip unavailable. Showing still.';
+    if (film) film.closest('section').querySelector('.attention-mode').click();
+    statusLine.textContent = film ? 'Clip unavailable. Showing the two-key example.' : 'Clip unavailable. Showing still.';
   };
   image.after(clip);
   clip.src = image.dataset.video;
@@ -144,9 +184,50 @@ function toggleClip() {
   });
 }
 
-function show(i) {
+const pilot = get('#S28A');
+const pilotHashes = ['S28A', 'S28A-evidence', 'S28A-result'];
+
+function move(delta) {
+  const slide = slides[current];
+  if (slide === pilot) {
+    const step = Number(slide.dataset.step) + delta;
+    if (step >= 1 && step <= 3) return show(current, step);
+  }
+  show(current + delta, delta < 0 ? 3 : 1);
+}
+
+// Print the three stops in sequence without affecting the live slide or its hash.
+let printCopies = [];
+window.addEventListener('beforeprint', () => {
+  if (!pilot || printCopies.length) return;
+  printCopies = pilotHashes.map((id, index) => {
+    const copy = pilot.cloneNode(true);
+    copy.id = id + '-print';
+    copy.dataset.step = index + 1;
+    copy.querySelector('footer span:last-child').textContent += ' · ' + (index + 1) + ' of 3';
+    if (!index) copy.querySelector('.pilot-plot').remove();
+    else {
+      if (index === 1) copy.querySelector('#pilot-highlight').remove();
+      const svg = copy.querySelector('svg');
+      svg.removeAttribute('aria-labelledby');
+      svg.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+    }
+    return copy;
+  });
+  pilot.replaceWith(...printCopies);
+});
+window.addEventListener('afterprint', () => {
+  if (!printCopies.length) return;
+  printCopies[0].replaceWith(pilot);
+  printCopies.slice(1).forEach(copy => copy.remove());
+  printCopies = [];
+});
+
+function show(i, step = 1) {
   i = Math.max(0, Math.min(slides.length - 1, i));
-  if (i === current) return;
+  const isPilot = slides[i] === pilot;
+  if (i === current && (!isPilot || Number(pilot.dataset.step) === step)) return;
+  if (isPilot) pilot.dataset.step = step;
   clearClip();
   slides[current]?.classList.remove('active');
   current = i;
@@ -154,15 +235,25 @@ function show(i) {
   slide.classList.add('active');
   jump.value = i;
   get('#counter').textContent = (i + 1) + ' / ' + slides.length;
+  if (isPilot) statusLine.textContent = step + ' of 3';
   get('#prev').disabled = i === 0;
   get('#next').disabled = i === slides.length - 1;
   const poster = slide.querySelector('[data-video]');
+  const mode = slide.querySelector('.attention-mode');
+  if (mode) {
+    slide.classList.remove('numeric');
+    mode.textContent = 'Two keys';
+  }
   if (poster) startClip(poster);
-  if (location.hash !== '#' + slide.id) history.replaceState(null, '', '#' + slide.id);
+  const hash = '#' + (isPilot ? pilotHashes[step-1] : slide.id);
+  if (location.hash !== hash) history.replaceState(null, '', hash);
 }
 
 function fromHash() {
-  show(slides.findIndex(s => s.id === location.hash.slice(1)));
+  const id = location.hash.slice(1);
+  const index = pilotHashes.indexOf(id);
+  if (pilot && index >= 0) show(slides.indexOf(pilot), index + 1);
+  else show(slides.findIndex(s => s.id === id));
 }
 
 function toggleNotes() {
@@ -183,8 +274,8 @@ function present() {
   });
 }
 
-get('#prev').onclick = () => show(current - 1);
-get('#next').onclick = () => show(current + 1);
+get('#prev').onclick = () => move(-1);
+get('#next').onclick = () => move(1);
 get('#grid').onclick = toggleGrid;
 get('#present').onclick = present;
 play.onclick = togglePlayback;
@@ -201,8 +292,8 @@ document.addEventListener('keydown', e => {
   else if (e.target.closest('input,textarea,select,[contenteditable=true]')) return;
   if ([' ', 'enter'].includes(key) && e.target.closest('button,a')) return;
   switch (key) {
-    case 'arrowright': case 'pagedown': case ' ': show(current + 1); break;
-    case 'arrowleft': case 'pageup': show(current - 1); break;
+    case 'arrowright': case 'pagedown': case ' ': move(1); break;
+    case 'arrowleft': case 'pageup': move(-1); break;
     case 'home': show(0); break;
     case 'end': show(slides.length - 1); break;
     case 'g': toggleGrid(); break;
