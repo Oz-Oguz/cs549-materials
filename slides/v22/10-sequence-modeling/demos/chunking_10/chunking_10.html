@@ -225,6 +225,16 @@ main {margin-top: 12px; margin-bottom: 12px}
 .rc-heading h2 {margin-right:auto}
 .rc-heading button {padding:4px 11px; color:var(--teal)}
 .rc-heading button:first-of-type {background:var(--hi); border-color:#a0d5cf}
+/* The legend of both time plots: each entry is a checkbox. ui.js sets its font size to the canvas labels' size. */
+.rc-plotbox {position:relative; min-height:0; min-width:0}
+.rc-curves {position:absolute; top:.35em; right:calc(50% + 14px); display:flex; gap:1.1em; font-size:12.5px; line-height:1.45}
+.rc-curves label {display:flex; align-items:center; gap:.4em; white-space:nowrap; cursor:pointer}
+.rc-curves label:has(input:not(:checked)) {color:var(--muted)}
+.rc-curves label:has(input:not(:checked)) .ck-sample {opacity:.3}
+.rc-curves input {width:1.1em; height:1.1em; margin:0; cursor:pointer}
+#rcCurve-single {accent-color:var(--muted)}
+#rcCurve-chunk {accent-color:var(--blue)}
+#rcCurve-ensemble {accent-color:var(--ens)}
 .rc-plot {display:block; height:100%; width:100%; min-height:0; border-top:1px solid var(--line)}
 .rc-side {align-self:start}
 .rc-side p {color:var(--muted); font-size:13px; line-height:1.25}
@@ -332,7 +342,14 @@ main {margin-top: 12px; margin-bottom: 12px}
       <p class="rc-context">Simulated arm · 50 Hz · Analytic controller · Drag the target or use arrow keys</p>
     </div>
   </div>
-  <canvas class="rc-plot" id="rcPlot" role="img"></canvas>
+  <div class="rc-plotbox">
+    <canvas class="rc-plot" id="rcPlot" role="img"></canvas>
+    <div class="rc-curves" id="rcCurves" role="group" aria-label="Curves shown in both plots">
+      <label title="Show or hide the single-step curve in both plots"><input type="checkbox" id="rcCurve-single" checked><i class="ck-sample s-single"></i>Single</label>
+      <label title="Show or hide the open-loop chunk curve in both plots"><input type="checkbox" id="rcCurve-chunk" checked><i class="ck-sample s-chunk"></i>Chunk</label>
+      <label title="Show or hide the ensembling curve in both plots"><input type="checkbox" id="rcCurve-ensemble" checked><i class="ck-sample s-ensemble"></i>Ensemble</label>
+    </div>
+  </div>
   <dialog id="rcMethods" aria-labelledby="methodTitle">
     <form method="dialog"><h2 id="methodTitle">How often should a robot reconsider its plan?</h2><button>Close</button></form>
     <table class="rc-methods">
@@ -439,11 +456,13 @@ const ChunkingCore = (() => {
       seen: [...range(1, 7), 'never'], used: ['single', 'chunk', 'ensemble']},
     reach: {k: ['1', '4', '10', '25', '50', '100'], sigma: ['0', '1', '2', '4'], m: M_VALUES.map(v => v.key),
       seed: ['1', '2', '3'], move: ['off', 'query', 'mid'], sel: ['single', 'chunk', 'ensemble'], u: range(0, T),
-      speed: ['0.25', '1'], side: ['run', 'seeds']}
+      speed: ['0.25', '1'], side: ['run', 'seeds'],
+      curves: ['all', 'single', 'chunk', 'ensemble', 'single-chunk', 'single-ensemble', 'chunk-ensemble', 'none']}
   });
   const DEFAULTS = Object.freeze({
     overlap: Object.freeze({k: '4', m: '0', u: '3', after: '8', seen: '3', used: 'ensemble'}),
-    reach: Object.freeze({k: '25', sigma: '2', m: '0', seed: '1', move: 'mid', sel: 'ensemble', u: '0', speed: '1', side: 'run'})
+    reach: Object.freeze({k: '25', sigma: '2', m: '0', seed: '1', move: 'mid', sel: 'ensemble', u: '0', speed: '1', side: 'run',
+      curves: 'all'})
   });
   const escape = s => s.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&');
   const RE = Object.freeze(Object.fromEntries(Object.entries(VALUES).map(([stage, keys]) => [stage,
@@ -888,9 +907,8 @@ const COL = {ink: '#112e49', muted: '#516780', teal: '#00776b', blue: '#225bbb',
 const LINE = {single: {color: COL.muted, width: 1.5, dash: []}, chunk: {color: COL.blue, width: 1.8, dash: [6, 4]},
   ensemble: {color: COL.ens, width: 2, dash: []}};
 const NAMES = {single: 'single-step', chunk: 'open-loop chunk', ensemble: 'ensembling'};
-const SHORT = {single: 'Single', chunk: 'Chunk', ensemble: 'Ensemble'}; // the table's column headers
 const KEY_ORDER = {overlap: ['k', 'm', 'u', 'after', 'seen', 'used'],
-  reach: ['k', 'sigma', 'm', 'seed', 'move', 'sel', 'u', 'speed', 'side']};
+  reach: ['k', 'sigma', 'm', 'seed', 'move', 'sel', 'u', 'speed', 'side', 'curves']};
 const SUBS = '₀₁₂₃₄₅₆₇₈₉';
 const sub = n => String(n).split('').map(d => SUBS[Number(d)]).join('');
 function fixed(x, d) {
@@ -1179,6 +1197,10 @@ function buildReach() {
     canvas.addEventListener('pointerup', pointerUp);
     canvas.addEventListener('pointercancel', pointerUp);
   }
+  for (const ctrl of CTRL) $('rcCurve-' + ctrl).addEventListener('change', () => {
+    const on = CTRL.filter(c => $('rcCurve-' + c).checked);
+    setView('curves', on.length === CTRL.length ? 'all' : on.join('-') || 'none');
+  });
   $('rcPlay').addEventListener('click', () => (RC.playing ? pause() : play()));
   $('rcStep').addEventListener('click', step);
   $('rcHandle').addEventListener('keydown', handleKey);
@@ -1270,6 +1292,12 @@ function step() {
   if (u < T) S.reach.u = String(u + 1);
   writeAddress();
   renderReach();
+}
+
+// The controllers whose curves are drawn in the two time plots (the legend's checkboxes).
+function shownCurves() {
+  const v = S.reach.curves;
+  return v === 'all' ? CTRL : CTRL.filter(c => v.split('-').includes(c));
 }
 
 // ---------------- 50 seeds ----------------
@@ -1396,6 +1424,7 @@ function renderReach() {
   }
   press($('rcK'), st.k); press($('rcSigma'), st.sigma); press($('rcMove'), st.move); press($('rcSpeed'), st.speed);
   press($('rcM'), st.m); press($('rcSide'), st.side); press($('rcSeed'), st.seed);
+  for (const ctrl of CTRL) $('rcCurve-' + ctrl).checked = shownCurves().includes(ctrl);
   $('rcStep').disabled = u >= T;
   for (const ctrl of CTRL) drawArm(ctrl);
   drawPlot();
@@ -1592,6 +1621,8 @@ function drawPlot() {
   const R = RC.result, u = Number(S.reach.u), boxes = [];
   const f = H >= 230 && W >= 1400 ? 1.22 : 1;
   const last = Math.min(u, T - 1);
+  const shown = shownCurves(); // the vertical scales stay fixed, so that the views can be compared
+  $('rcCurves').style.fontSize = 12.5 * f + 'px';
   function label(text, x, y, align, color, name, bold = false) {
     ctx.font = (bold ? 'bold ' : '') + (bold ? 15 : 12.5) * f + 'px Arial, sans-serif';
     ctx.fillStyle = color;
@@ -1610,14 +1641,6 @@ function drawPlot() {
       label('Step ' + u + '  ·  ' + seconds(u) + ' simulated', right, 17*f, 'right', COL.teal, 'time', true);
     } else {
       label('14 cm limit', x0, 33*f, 'left', COL.muted, 'limit');
-      let x = right - 270*f;
-      for (const key of CTRL) {
-        const line = LINE[key];
-        ctx.strokeStyle = line.color; ctx.lineWidth = 2; ctx.setLineDash(line.dash);
-        ctx.beginPath(); ctx.moveTo(x, 12*f); ctx.lineTo(x + 21*f, 12*f); ctx.stroke(); ctx.setLineDash([]);
-        label(SHORT[key], x + 26*f, 17*f, 'left', COL.ink, key);
-        x = boxes.at(-1).right + 18*f;
-      }
     }
     const windows = [[R.tr - C.PARAMS.WIN, R.tr]];
     if (R.td !== null && !change) windows.push([R.td, R.td + C.PARAMS.WIN]);
@@ -1637,7 +1660,7 @@ function drawPlot() {
       ctx.beginPath(); ctx.moveTo(x,top-3); ctx.lineTo(x,bottom); ctx.stroke(); ctx.setLineDash([]);
       label('Target moves · '+seconds(R.td), x, 33*f, 'center', COL.orange, 'move');
     }
-    for (const key of CTRL) {
+    for (const key of shown) {
       const line = LINE[key], values = series[key];
       ctx.strokeStyle = line.color; ctx.lineWidth = line.width*f; ctx.setLineDash(line.dash);
       ctx.beginPath();
@@ -1646,8 +1669,8 @@ function drawPlot() {
     }
     ctx.strokeStyle = COL.teal; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(Math.round(X(u)),top); ctx.lineTo(Math.round(X(u)),bottom); ctx.stroke();
-    if (!change) {
-      // Keep the open-loop schedule on its own axis, aligned with elapsed time.
+    if (!change && shown.includes('chunk')) {
+      // Keep the open-loop schedule on its own axis, aligned with elapsed time. It belongs to the chunk curve.
       const y = H - 9*f;
       ctx.strokeStyle = COL.line; ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x1,y); ctx.stroke();
       ctx.strokeStyle = COL.blue; ctx.lineWidth = 1.5; ctx.beginPath();
@@ -1656,12 +1679,12 @@ function drawPlot() {
       }
       ctx.stroke();
       label('Blue ticks = open-loop queries', W/2+14, H-4*f, 'left', COL.blue, 'schedule');
-    } else {
+    } else if (change) {
       label('Shading = 2 s measurement windows', right, H-4*f, 'right', COL.muted, 'windows');
     }
   }
   RC.boxes.plot = boxes;
-  canvas.setAttribute('aria-label', 'Tracking error in cm (capped at 14) and consecutive joint command changes in degrees per step versus time. Blue ticks mark open-loop queries. Step ' + u + (R.td === null ? '.' : '. Target moves at step '+R.td+'.'));
+  canvas.setAttribute('aria-label', 'Tracking error in cm (capped at 14) and consecutive joint command changes in degrees per step versus time. Curves shown: ' + (shown.map(c => NAMES[c]).join(', ') || 'none') + '.' + (shown.includes('chunk') ? ' Blue ticks mark open-loop queries.' : '') + ' Step ' + u + (R.td === null ? '.' : '. Target moves at step '+R.td+'.'));
 }
 function placeHandle() {
   const handle = $('rcHandle'), st = S.reach, u = Number(st.u);
@@ -1800,7 +1823,7 @@ document.addEventListener('keydown', e => {
   } else if (e.key === 'Escape' && document.activeElement) document.activeElement.blur();
 });
 document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('main button');
+  const b = e.target.closest && e.target.closest('main button, main input');
   if (b && e.detail > 0) b.blur();
 });
 // Back/Forward between entries made by go() fire popstate (not always hashchange): let the shell restart the stage

@@ -129,10 +129,15 @@ main {margin-top: 12px; margin-bottom: 12px}
 #fastPlay { min-width:4.6em; padding:4px 10px }
 .f-side .f-row label { flex:1; min-width:0 }
 .f-side input[type=range] { flex:1; width:auto; min-width:60px }
+/* The film's own controls: whole episode or one window, and which seconds are shown. */
+.f-film { flex-wrap:wrap; gap:.1em 1em; font-size:var(--small) }
+.f-side .f-film label { flex:none }
+#fastSpan { color:var(--muted); white-space:nowrap }
 #fastClock { color:var(--muted); font-size:var(--small) }
 .f-tally { display:grid; gap:.5em }
-.f-tally div { border-top:1px solid var(--line); padding-top:.4em }
-.f-tally span { display:block; color:var(--muted); font-size:var(--small) }
+.f-tally div { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; border-top:1px solid var(--line); padding-top:.3em }
+.f-tally span+b+span { flex-basis:100% }
+.f-tally span { color:var(--muted); font-size:var(--small) }
 .f-tally b { font-size:1.28em }
 .f-tally div+div b { color:var(--teal) }
 .f-stream { margin-top:var(--gap) }
@@ -213,6 +218,10 @@ main {margin-top: 12px; margin-bottom: 12px}
           <div class="f-row">
             <button type="button" id="fastPlay">Play</button>
             <label>Row <input id="fastRow" type="range" min="0" max="99" step="1" value="0"></label>
+          </div>
+          <div class="f-row f-film">
+            <label title="Play all 12 seconds. The two-second window, its curve and its token counts move along."><input type="checkbox" id="fastFull"> Play full episode</label>
+            <span id="fastSpan"></span>
           </div>
           <div id="fastClock"></div>
           <div class="f-tally">
@@ -552,9 +561,11 @@ query.onchange = () => {
   update();
 };
 
-// The real-robot tab plays one two-second window of a recorded episode in a loop.
+// The real-robot tab plays one two-second window of a recorded episode in a loop, or the whole episode.
+// Then the window moves on every 100 rows, so film, curve and token counts always describe the same commands.
 // Row j of the window is the command stored with video frame start + j.
-const clip = get('Clip'), from = get('Start'), rowInput = get('Row'), video = get('Video');
+const clip = get('Clip'), from = get('Start'), rowInput = get('Row'), video = get('Video'), full = get('Full');
+const lastStart = Number(from.max);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const taped = () => stage === 'act' || stage === 'real';
 const sources = [];
@@ -592,7 +603,20 @@ function tick() {
   if (playing) {
     const start = Number(from.value);
     const now = Math.floor(video.currentTime * REAL_ROBOT.hz + 1e-6) - start;
-    if (now >= 100 || video.ended) {
+    if (full.checked && now >= 100) {
+      if (start >= lastStart) {
+        // The end of the episode stays on screen.
+        play(false);
+        seek(99);
+      } else {
+        // The film runs on. After a pause in drawing it can be several windows ahead.
+        const next = Math.min(start + 100*Math.floor(now/100), lastStart);
+        from.value = next;
+        row = Math.min(start + now - next, 99);
+        chooseWindow();
+        update();
+      }
+    } else if (now >= 100 || video.ended) {
       seek(0);
       if (video.paused) play(true);
     } else if (now !== row && now >= 0) {
@@ -602,11 +626,17 @@ function tick() {
   }
   ticking = requestAnimationFrame(tick);
 }
+function showSpan() {
+  const {hz, episodes} = REAL_ROBOT, at = Number(from.value)/hz;
+  get('Span').textContent = `${full.checked ? 'Showing' : 'Loops'} ${format(at,1)}–${format(at+100/hz,1)} s of ` +
+    `${episodes[clip.selectedIndex].actions.length/hz} s`;
+}
 function chooseWindow() {
   const start = Number(from.value), episode = clip.selectedIndex;
   currentChunk = Fast.window(REAL_ROBOT, episode, start);
   recording = Fast.recorded(currentChunk);
   get('From').value = format(start/REAL_ROBOT.hz, 1) + ' s';
+  showSpan();
   get('Meta').textContent = `100 × 14 · 50 Hz · 2 s · ${REAL_ROBOT.dataset.repo}`;
   // The opening window needs no query, like the reference prediction on the ACT tab.
   if (episode || start) rememberQuery('clip', `e${clip.value}_r${start}`);
@@ -626,13 +656,29 @@ function showWindow() {
   seek(0);
   if (playing) play(true); // A new source pauses the element.
 }
-clip.onchange = from.oninput = showWindow;
+from.oninput = showWindow;
+clip.onchange = () => {
+  if (full.checked) from.value = 0;
+  showWindow();
+};
+full.onchange = () => {
+  if (!full.checked) return showSpan(); // Keep looping the window on screen.
+  from.value = 0;
+  playing = true;
+  showWindow();
+};
 rowInput.oninput = () => {
   play(false);
   seek(Number(rowInput.value));
 };
 get('Play').onclick = () => {
-  if (!playing) return play(true);
+  if (!playing) {
+    if (full.checked && Number(from.value) === lastStart && row === 99) {
+      from.value = 0;
+      showWindow();
+    }
+    return play(true);
+  }
   play(false);
   // Freeze the film on the frame of the displayed row. The film may have moved on since the last tick.
   seek(row);
@@ -870,7 +916,7 @@ setupDemo(name => {
   rate.value = 50;
   scale.value = 10;
   source.value = 'reach';
-  get('Integers').checked = false;
+  get('Integers').checked = full.checked = false;
   get('Compare').hidden = !bins;
   get('Codec').hidden = bins;
   get('Prompt').hidden = !bins;
